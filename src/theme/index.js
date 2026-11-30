@@ -80,7 +80,7 @@ export const antdTheme = {
       triggerBg: colors.black[800],
       triggerColor: colors.text.onGold,
       headerHeight: 64,
-      headerPadding: '0 24px',
+      headerPadding: '0 10px',
       footerBg: colors.surface.elevated,
     },
 
@@ -267,8 +267,8 @@ export const antdTheme = {
     Form: {
       labelColor: colors.text.primary,
       labelFontSize: 14,
-      itemMarginBottom: 20,
-      verticalLabelPadding: '0 0 8px',
+      itemMarginBottom: 10,
+      verticalLabelPadding: '0 0 5px',
     },
 
     // ===== Switch =====

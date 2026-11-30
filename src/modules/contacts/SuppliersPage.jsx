@@ -41,11 +41,11 @@ export default function SuppliersPage() {
   useEffect(() => { fetchData() }, [fetchData])
 
   const openCreate = () => { setEditing(null); setFormOpen(true) }
-  const openEdit   = (row) => { setEditing(row); setFormOpen(true) }
-  const openView   = (row) => { setViewing(row); setViewOpen(true) }
+  const openEdit = (row) => { setEditing(row); setFormOpen(true) }
+  const openView = (row) => { setViewing(row); setViewOpen(true) }
 
   const onDelete = async (row) => {
-    
+
     try {
       const res = await contactsApi.remove(row.id)
       if (res.data.success) {
@@ -75,10 +75,10 @@ export default function SuppliersPage() {
   )
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner" >
-         إدارة الموردين
+          إدارة الموردين
         </div>
         <DataTable
           title="إدارة الموردين"
@@ -103,7 +103,7 @@ export default function SuppliersPage() {
                 boxShadow: '0 4px 12px rgba(212, 160, 23, 0.35)',
               }}
             >
-               إضافة مورد
+              إضافة مورد
             </button>
           }
         />

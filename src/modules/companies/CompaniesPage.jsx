@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Card, Button, Space, Tag, Modal, Tooltip } from 'antd'
-import { PlusOutlined, EditOutlined, DeleteOutlined, LoginOutlined, BarChartOutlined , ExclamationCircleOutlined } from '@ant-design/icons'
+import { PlusOutlined, EditOutlined, DeleteOutlined, LoginOutlined, BarChartOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
 import DataTable from '../../components/ReportGenerator'
 import notify from '../../lib/notify.jsx'
 import api from '../../lib/api'
@@ -165,10 +165,10 @@ export default function CompaniesPage() {
         )
       },
     },
-    { key: 'id',     label: 'الرقم',   width: 70,  align: 'center' },
-    { key: 'name',   label: 'الاسم',   width: 200, sortable: true, align: 'center' },
-    { key: 'mobile', label: 'الجوال',  width: 140, align: 'center' },
-    { key: 'email',  label: 'البريد',  width: 180, align: 'center', render: (v) => v || '—' },
+    { key: 'id', label: 'الرقم', width: 70, align: 'center' },
+    { key: 'name', label: 'الاسم', width: 200, sortable: true, align: 'center' },
+    { key: 'mobile', label: 'الجوال', width: 140, align: 'center' },
+    { key: 'email', label: 'البريد', width: 180, align: 'center', render: (v) => v || '—' },
     {
       key: 'subscription_status',
       label: 'الاشتراك',
@@ -176,9 +176,9 @@ export default function CompaniesPage() {
       align: 'center',
       render: (v) => {
         const map = {
-          active:    { color: 'green',  label: 'نشط' },
-          trial:     { color: 'blue',   label: 'تجريبي' },
-          expired:   { color: 'red',    label: 'منتهي' },
+          active: { color: 'green', label: 'نشط' },
+          trial: { color: 'blue', label: 'تجريبي' },
+          expired: { color: 'red', label: 'منتهي' },
           suspended: { color: 'orange', label: 'موقوف' },
         }
         const m = map[v] || { color: 'default', label: v }
@@ -192,8 +192,8 @@ export default function CompaniesPage() {
       align: 'center',
       render: (v) => v ? String(v).slice(0, 10) : '—',
     },
-    { key: 'branches_count',   label: 'الفروع',       width: 90,  align: 'center' },
-    { key: 'users_count',      label: 'المستخدمون',   width: 110, align: 'center' },
+    { key: 'branches_count', label: 'الفروع', width: 90, align: 'center' },
+    { key: 'users_count', label: 'المستخدمون', width: 110, align: 'center' },
     {
       key: 'is_active',
       label: 'الحالة',
@@ -204,7 +204,7 @@ export default function CompaniesPage() {
   ]
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <DataTable
           title="إدارة الشركات"

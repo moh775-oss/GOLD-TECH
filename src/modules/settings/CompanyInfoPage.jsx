@@ -75,7 +75,7 @@ export default function CompanyInfoPage() {
   const displaySrc = !imageError ? (previewUrl || info?.logo_url) : null
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card
         title="بيانات الشركة"
         extra={
@@ -207,6 +207,11 @@ export default function CompanyInfoPage() {
                 <Col xs={24}>
                   <Form.Item name="address" label="العنوان الكامل (يظهر في الطباعة)">
                     <Input />
+                  </Form.Item>
+                </Col>
+                <Col xs={24}>
+                  <Form.Item name="address_en" label="العنوان الكامل (إنجليزي) — يظهر في الطباعة">
+                    <Input dir="ltr" placeholder="Full Address in English" />
                   </Form.Item>
                 </Col>
               </Row>

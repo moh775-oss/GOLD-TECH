@@ -123,7 +123,7 @@ export default function GoldOpeningBalancesPage() {
     )
 
     return (
-        <div style={{ padding: 24 }}>
+        <div className="page-container-pad">
             <Card>
                 <div className="page-header-banner" >
                     رصيد افتتاحي

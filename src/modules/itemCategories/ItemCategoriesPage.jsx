@@ -52,7 +52,7 @@ export default function ItemCategoriesPage() {
   )
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner" >
          إدارة مجموعات الأصناف

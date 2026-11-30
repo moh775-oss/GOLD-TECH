@@ -41,7 +41,7 @@ export default function SalesClosingsPage() {
   })
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const res = await salesClosingsApi.options()
         if (res.data?.success) {
@@ -192,10 +192,10 @@ export default function SalesClosingsPage() {
   ]
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner"> إدارة تسكير المبيعات</div>
-        
+
         <div style={{ marginBottom: 16 }}>
           <Row gutter={[8, 8]}>
             <Col xs={12} md={6}>

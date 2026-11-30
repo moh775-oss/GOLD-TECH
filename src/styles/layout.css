@@ -376,7 +376,7 @@
   }
 
   .ant-modal.modal-lg .ant-modal-content {
-    height: calc(100vh - 24px);
+    height: calc(95vh - 24px);
   }
 
   .ant-modal-wrap {
@@ -384,16 +384,18 @@
   }
 
   .ant-modal .ant-modal-body {
-    padding: 12px 14px;
+    padding: 5px 5px;
   }
 
   .ant-modal .ant-modal-header,
   .ant-modal .ant-modal-footer {
-    padding: 12px 14px;
+    padding: 5px 5px;
   }
 }
 
 /* ================= GLOBAL CARD FIXES ================= */
+
+
 
 /* ===== الكارد — يمنع خروج المحتوى ===== */
 .ant-card {
@@ -435,16 +437,16 @@
   overflow-y: auto;
   min-height: 0;
   max-height: 100%;
-  padding: 16px;
+  padding: 5px;
 }
 
 /* سكرول أنيق */
 .ant-card .ant-card-body::-webkit-scrollbar {
-  width: 6px;
+  width: 3px;
 }
 .ant-card .ant-card-body::-webkit-scrollbar-thumb {
   background: rgba(212, 160, 23, 0.5);
-  border-radius: 10px;
+  border-radius: 5px;
 }
 .ant-card .ant-card-body::-webkit-scrollbar-thumb:hover {
   background: rgba(212, 160, 23, 0.85);
@@ -453,27 +455,33 @@
   background: transparent;
 }
 
+
 /* ===== Responsive — الموبايل ===== */
 @media (max-width: 768px) {
   .ant-card .ant-card-head {
-    padding: 10px 12px;
+    padding: 4px 5px;
   }
 
   .ant-card .ant-card-head-wrapper {
-    flex-direction: column;       /* ← title فوق، extra تحت */
-    align-items: stretch;
-    gap: 6px;
+    flex-direction: row;           /* نفس السطر */
+    flex-wrap: wrap;               /* ينزل تحت فقط لو ضاقت المساحة ومنعاً للتلاصق */
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 12px;              /* مسافة أمان بين العنوان والأزرار */
+    row-gap: 6px;
   }
 
   .ant-card .ant-card-head-title {
     font-size: 14px;
+    flex: 0 1 auto;
   }
 
   .ant-card .ant-card-extra {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
-    justify-content: flex-start;
+    align-items: center;
+    margin-inline-start: auto;     /* يدفعه للجهة المقابلة في RTL/LTR */
   }
 
   .ant-card .ant-card-extra .ant-btn {
@@ -483,9 +491,10 @@
   }
 
   .ant-card .ant-card-body {
-    padding: 10px;
+    padding: 5px;
   }
 }
+
 
 .ant-modal-confirm {
   top: 50% !important;
@@ -507,7 +516,7 @@
 /* المحتوى */
 .ant-modal-confirm .ant-modal-content {
   border-radius: 14px !important;
-  padding: 20px !important;
+  padding: 10px !important;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
 }
 

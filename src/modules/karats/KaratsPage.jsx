@@ -57,7 +57,7 @@ export default function KaratsPage() {
   const hasFilters = filters.metal_type || filters.is_active !== undefined
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner" >
           إدارة العيارات
@@ -72,7 +72,7 @@ export default function KaratsPage() {
                 value={filters.metal_type}
                 onChange={(v) => setFilters({ ...filters, metal_type: v })}
                 options={[
-                  { value: 'gold',   label: 'ذهب' },
+                  { value: 'gold', label: 'ذهب' },
                   { value: 'silver', label: 'فضة' },
                 ]}
               />

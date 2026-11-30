@@ -1,6 +1,6 @@
 .dashboard-wrap {
   position: relative;
-  min-height: 90vh;
+  min-height: 80vh;
   background: #f9f7f2;
 }
 
@@ -13,7 +13,7 @@
 }
 
 .dash-container {
-  padding: 20px;
+  padding: 5px;
 }
 
 .dash-section-title {

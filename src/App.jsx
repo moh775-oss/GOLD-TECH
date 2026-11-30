@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
@@ -21,6 +20,7 @@ export default function App() {
   const publicWithLayout = ROUTES.filter((r) => r.public && r.withLayout)
   const privateRoutes = ROUTES.filter((r) => !r.public)
 
+  // ===== منع الاقتراحات في حقول Select =====
   useEffect(() => {
     const disableBrowserSuggestions = (e) => {
       if (e.target.matches?.('.ant-select-selection-search-input')) {
@@ -33,6 +33,77 @@ export default function App() {
     return () => {
       document.removeEventListener('focus', disableBrowserSuggestions, true)
     }
+  }, [])
+
+  useEffect(() => {
+    const isNumericField = (el) => el?.matches?.('.ant-input-number-input')
+
+    const sanitizeNumeric = (val) => {
+      let s = val.replace(/[^0-9.\-]/g, '')
+      const hasLeadingMinus = s.startsWith('-')
+      s = s.replace(/-/g, '')
+      const dot = s.indexOf('.')
+      if (dot !== -1) {
+        s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '')
+      }
+      return (hasLeadingMinus ? '-' : '') + s
+    }
+
+    const handleBeforeInput = (e) => {
+      const t = e.target
+      if (!isNumericField(t)) return
+      if (e.data == null) return
+      const start = t.selectionStart ?? 0
+      const end = t.selectionEnd ?? 0
+      const result = t.value.slice(0, start) + e.data + t.value.slice(end)
+      if (!/^-?\d*\.?\d*$/.test(result)) {
+        e.preventDefault()
+      }
+    }
+
+    const handleInput = (e) => {
+      const t = e.target
+      if (!isNumericField(t)) return
+      if (/^-?\d*\.?\d*$/.test(t.value)) return
+      t.value = sanitizeNumeric(t.value)
+      t.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+
+    const handleFocus = (e) => {
+      const el = e.target
+      if (!isNumericField(el)) return
+      setTimeout(() => {
+        try { el.select() } catch {}
+      }, 0)
+    }
+
+    document.addEventListener('beforeinput', handleBeforeInput, true)
+    document.addEventListener('input', handleInput, true)
+    document.addEventListener('focusin', handleFocus, true)
+
+    return () => {
+      document.removeEventListener('beforeinput', handleBeforeInput, true)
+      document.removeEventListener('input', handleInput, true)
+      document.removeEventListener('focusin', handleFocus, true)
+    }
+  }, [])
+
+
+  useEffect(() => {
+    const handleSelectOptionClick = (e) => {
+      const option = e.target.closest?.('.ant-select-item-option')
+      if (!option) return
+
+      setTimeout(() => {
+        const active = document.activeElement
+        if (active && active.matches?.('.ant-select-selection-search-input')) {
+          active.blur()
+        }
+      }, 50)
+    }
+
+    document.addEventListener('click', handleSelectOptionClick)
+    return () => document.removeEventListener('click', handleSelectOptionClick)
   }, [])
 
   return (

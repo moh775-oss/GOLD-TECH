@@ -24,7 +24,7 @@ export default function UsersPage() {
     try {
       const res = await usersApi.meta()
       if (res.data.success) setBranches(res.data.data.branches || [])
-    } catch {}
+    } catch { }
   }, [])
 
   const fetchData = useCallback(async () => {
@@ -76,7 +76,7 @@ export default function UsersPage() {
   const hasFilters = filters.branch_id || filters.role || filters.is_active !== undefined
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="items-filters" style={{ marginBottom: 16 }}>
           <Row gutter={[8, 8]}>
@@ -98,9 +98,9 @@ export default function UsersPage() {
                 value={filters.role}
                 onChange={(v) => setFilters({ ...filters, role: v })}
                 options={[
-                  { value: 'admin',      label: 'مدير' },
+                  { value: 'admin', label: 'مدير' },
                   { value: 'accountant', label: 'محاسب' },
-                  { value: 'cashier',    label: 'كاشير' },
+                  { value: 'cashier', label: 'كاشير' },
                 ]}
               />
             </Col>

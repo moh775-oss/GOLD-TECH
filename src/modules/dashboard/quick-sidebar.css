@@ -8,7 +8,7 @@
 }
 
 .dashboard-content {
-  min-height: calc(100vh - 64px);
+  min-height: calc(90vh - 64px);
 }
 
 /* ===== الزر ===== */

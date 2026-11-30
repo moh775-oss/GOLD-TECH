@@ -1,22 +1,21 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Card, Select, Space, Col, Row, Button } from 'antd'
+import { useNavigate } from 'react-router-dom'
+import { Card, Select, Col, Row, Button } from 'antd'
 import { ClearOutlined } from '@ant-design/icons'
 import DataTable from '../../components/ReportGenerator.jsx'
 import notify from '../../lib/notify.jsx'
 import { useAuth } from '../../contexts/AuthContext.jsx'
 import { itemsApi } from './itemsApi.jsx'
-import ItemFormModal from './ItemFormModal.jsx'
 import ItemViewModal from './ItemViewModal.jsx'
 import { buildItemColumns } from './itemsConfig.jsx'
 import api from '../../lib/api'
 
 export default function ItemsPage() {
   const { session } = useAuth()
+  const navigate = useNavigate()
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
-  const [formOpen, setFormOpen] = useState(false)
   const [viewOpen, setViewOpen] = useState(false)
-  const [editing, setEditing] = useState(null)
   const [viewing, setViewing] = useState(null)
 
   const [categories, setCategories] = useState([])
@@ -46,15 +45,15 @@ export default function ItemsPage() {
       if (taxRes.data.success) setTaxes(taxRes.data.data || [])
       if (currRes.data.success) setCurrencies(currRes.data.data || [])
       if (storeRes.data.success) setStores(storeRes.data.data || [])
-    } catch {}
+    } catch { }
   }, [])
 
   const fetchData = useCallback(async () => {
     setLoading(true)
-    const branch_id =session?.branch_id
+    const branch_id = session?.branch_id
     try {
       const res = await itemsApi.list({
-        branch_id: branch_id,
+        branch_id,
         category_id: filters.category_id,
         karat_id: filters.karat_id,
         item_type: filters.item_type,
@@ -70,9 +69,9 @@ export default function ItemsPage() {
   useEffect(() => { fetchData() }, [fetchData])
   useEffect(() => { fetchHelperData() }, [fetchHelperData])
 
-  const openCreate = () => { setEditing(null); setFormOpen(true) }
-  const openEdit   = (row) => { setEditing(row); setFormOpen(true) }
-  const openView   = (row) => { setViewing(row); setViewOpen(true) }
+  const openCreate = () => navigate('/items/new')
+  const openEdit = (row) => navigate(`/items/${row.id}/edit`)
+  const openView = (row) => { setViewing(row); setViewOpen(true) }
 
   const onDelete = async (row) => {
     try {
@@ -82,92 +81,91 @@ export default function ItemsPage() {
     } catch (e) { notify.error(e.response?.data?.message || 'فشل الحذف') }
   }
 
-  const onSaved = () => { setFormOpen(false); fetchData() }
-
   const resetFilters = () => {
     setFilters({ category_id: undefined, karat_id: undefined, item_type: undefined, gold_type: undefined })
   }
 
   const columns = useMemo(
     () => buildItemColumns({ onEdit: openEdit, onDelete, onView: openView }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   )
 
   const hasFilters = filters.category_id || filters.karat_id || filters.item_type || filters.gold_type
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
-        <div className="page-header-banner" >
-         إدارة الأصناف
+        <div className="page-header-banner">
+          إدارة الأصناف
         </div>
-        <div className="items-filters" style={{ marginBottom:'20px' }}>
-  <Row gutter={[8, 8]}>
-    <Col xs={12} md={6}>
-      <Select
-        allowClear
-        placeholder="المجموعة"
-        style={{ width: '100%' }}
-        value={filters.category_id}
-        onChange={(v) => setFilters({ ...filters, category_id: v })}
-        options={categories.map(c => ({ value: c.id, label: c.parent_id ? `— ${c.name}` : c.name }))}
-      />
-    </Col>
+        <div className="items-filters" style={{ marginBottom: '20px' }}>
+          <Row gutter={[8, 8]}>
+            <Col xs={12} md={6}>
+              <Select
+                allowClear
+                placeholder="المجموعة"
+                style={{ width: '100%' }}
+                value={filters.category_id}
+                onChange={(v) => setFilters({ ...filters, category_id: v })}
+                options={categories.map(c => ({ value: c.id, label: c.parent_id ? `— ${c.name}` : c.name }))}
+              />
+            </Col>
 
-    <Col xs={12} md={6}>
-      <Select
-        allowClear
-        placeholder="العيار"
-        style={{ width: '100%' }}
-        value={filters.karat_id}
-        onChange={(v) => setFilters({ ...filters, karat_id: v })}
-        options={karats.map(k => ({ value: k.id, label: k.name }))}
-      />
-    </Col>
+            <Col xs={12} md={6}>
+              <Select
+                allowClear
+                placeholder="العيار"
+                style={{ width: '100%' }}
+                value={filters.karat_id}
+                onChange={(v) => setFilters({ ...filters, karat_id: v })}
+                options={karats.map(k => ({ value: k.id, label: k.name }))}
+              />
+            </Col>
 
-    <Col xs={12} md={6}>
-      <Select
-        allowClear
-        placeholder="النوع"
-        style={{ width: '100%' }}
-        value={filters.item_type}
-        onChange={(v) => setFilters({ ...filters, item_type: v })}
-        options={[
-          { value: 'scrap',    label: 'كسر مصاغ' },
-          { value: 'pure',     label: 'ذهب صافي' },
-          { value: 'worked',   label: 'مصاغ' },
-          { value: 'silver',   label: 'فضة' },
-          { value: 'diamond',  label: 'الماس' },
-          { value: 'for_sale', label: 'للبيع' },
-          { value: 'raw',      label: 'خام' },
-        ]}
-      />
-    </Col>
+            <Col xs={12} md={6}>
+              <Select
+                allowClear
+                placeholder="النوع"
+                style={{ width: '100%' }}
+                value={filters.item_type}
+                onChange={(v) => setFilters({ ...filters, item_type: v })}
+                options={[
+                  { value: 'scrap', label: 'كسر مصاغ' },
+                  { value: 'pure', label: 'ذهب صافي' },
+                  { value: 'worked', label: 'مصاغ' },
+                  { value: 'silver', label: 'فضة' },
+                  { value: 'diamond', label: 'الماس' },
+                  { value: 'for_sale', label: 'للبيع' },
+                  { value: 'raw', label: 'خام' },
+                ]}
+              />
+            </Col>
 
-    <Col xs={12} md={6}>
-      <Select
-        allowClear
-        placeholder="نوع الذهب"
-        style={{ width: '100%' }}
-        value={filters.gold_type}
-        onChange={(v) => setFilters({ ...filters, gold_type: v })}
-        options={[
-          { value: 'scrap',  label: 'كسر' },
-          { value: 'worked', label: 'مصاغ' },
-          { value: 'pure',   label: 'صافي' },
-        ]}
-      />
-    </Col>
+            <Col xs={12} md={6}>
+              <Select
+                allowClear
+                placeholder="نوع الذهب"
+                style={{ width: '100%' }}
+                value={filters.gold_type}
+                onChange={(v) => setFilters({ ...filters, gold_type: v })}
+                options={[
+                  { value: 'scrap', label: 'كسر' },
+                  { value: 'worked', label: 'مصاغ' },
+                  { value: 'pure', label: 'صافي' },
+                ]}
+              />
+            </Col>
 
-    {hasFilters && (
-      <Col xs={24}>
-        <Button icon={<ClearOutlined />} onClick={resetFilters} size="small" danger>
-          مسح الفلاتر
-        </Button>
-      </Col>
-    )}
-  </Row>
-</div>
+            {hasFilters && (
+              <Col xs={24}>
+                <Button icon={<ClearOutlined />} onClick={resetFilters} size="small" danger>
+                  مسح الفلاتر
+                </Button>
+              </Col>
+            )}
+          </Row>
+        </div>
 
         <DataTable
           title="إدارة الأصناف"
@@ -186,17 +184,11 @@ export default function ItemsPage() {
         />
       </Card>
 
-      <ItemFormModal
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        item={editing}
-        onSaved={onSaved}
-      />
-
       <ItemViewModal
         open={viewOpen}
         onClose={() => setViewOpen(false)}
         item={viewing}
+        helpers={{ categories, karats, taxes, currencies, stores }}
       />
     </div>
   )

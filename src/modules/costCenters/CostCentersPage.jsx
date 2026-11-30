@@ -19,9 +19,9 @@ export default function CostCentersPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true)
-    const branch_id= session?.branch_id 
+    const branch_id = session?.branch_id
     try {
-      const res = await costCentersApi.list({ branch_id: branch_id})
+      const res = await costCentersApi.list({ branch_id: branch_id })
       if (res.data.success) setData(res.data.data || [])
       else notify.error(res.data.message || 'فشل الجلب')
     } catch (e) {
@@ -32,8 +32,8 @@ export default function CostCentersPage() {
   useEffect(() => { fetchData() }, [fetchData])
 
   const openCreate = () => { setEditing(null); setFormOpen(true) }
-  const openEdit   = (row) => { setEditing(row); setFormOpen(true) }
-  const openView   = (row) => { setViewing(row); setViewOpen(true) }
+  const openEdit = (row) => { setEditing(row); setFormOpen(true) }
+  const openView = (row) => { setViewing(row); setViewOpen(true) }
 
   const onDelete = async (row) => {
     try {
@@ -47,10 +47,10 @@ export default function CostCentersPage() {
   const columns = useMemo(() => buildCostCenterColumns({ onEdit: openEdit, onDelete, onView: openView }), [])
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner" >
-         إدارة مراكز التكلفة
+          إدارة مراكز التكلفة
         </div>
         <DataTable
           title="إدارة مراكز التكلفة"
@@ -63,7 +63,7 @@ export default function CostCentersPage() {
           onReload={fetchData}
           extraActions={
             <button onClick={openCreate} style={{ background: 'linear-gradient(135deg, #d4a017, #b8860b)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(212, 160, 23, 0.35)' }}>
-               إضافة مركز تكلفة
+              إضافة مركز تكلفة
             </button>
           }
         />

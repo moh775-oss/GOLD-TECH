@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Card, Select, Col, Row, Button, DatePicker } from 'antd'
 import { ClearOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -6,19 +7,17 @@ import DataTable from '../../components/ReportGenerator.jsx'
 import notify from '../../lib/notify.jsx'
 import { useAuth } from '../../contexts/AuthContext.jsx'
 import { journalEntriesApi } from './journalEntriesApi.jsx'
-import JournalEntryFormModal from './JournalEntryFormModal.jsx'
 import JournalEntryViewModal from './JournalEntryViewModal.jsx'
 import JournalEntryPrintModal from './JournalEntryPrintModal.jsx'
 import { buildJournalEntryColumns } from './journalEntriesConfig.jsx'
 
 export default function JournalEntriesPage() {
   const { session } = useAuth()
+  const navigate = useNavigate()
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
-  const [formOpen, setFormOpen] = useState(false)
   const [viewOpen, setViewOpen] = useState(false)
   const [printOpen, setPrintOpen] = useState(false)
-  const [editing, setEditing] = useState(null)
   const [viewing, setViewing] = useState(null)
   const [printing, setPrinting] = useState(null)
 
@@ -32,7 +31,7 @@ export default function JournalEntriesPage() {
   const [filters, setFilters] = useState({
     branch_id: session?.branch_id,
     account_id: undefined,
-    transaction_type: undefined,   // ✅ بدل status
+    transaction_type: undefined,
     from: today.format('YYYY-MM-DD'),
     to: today.format('YYYY-MM-DD'),
     q: undefined,
@@ -58,7 +57,7 @@ export default function JournalEntriesPage() {
     try {
       const params = { ...filters }
       if (params.from) params.from = dayjs(params.from).format('YYYY-MM-DD')
-      if (params.to)   params.to   = dayjs(params.to).format('YYYY-MM-DD')
+      if (params.to) params.to = dayjs(params.to).format('YYYY-MM-DD')
       Object.keys(params).forEach(k => params[k] == null && delete params[k])
 
       const res = await journalEntriesApi.list(params)
@@ -71,9 +70,10 @@ export default function JournalEntriesPage() {
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  const openCreate = () => { setEditing(null); setFormOpen(true) }
-  const openEdit   = (row) => { setEditing(row); setFormOpen(true) }
-  const openView   = async (row) => {
+  const openCreate = () => navigate('/journal-entries/new')
+  const openEdit = (row) => navigate(`/journal-entries/${row.id}/edit`)
+
+  const openView = async (row) => {
     try {
       const res = await journalEntriesApi.show(row.id, filters)
       if (res.data.success) { setViewing(res.data.data); setViewOpen(true) }
@@ -101,7 +101,6 @@ export default function JournalEntriesPage() {
       else notify.error(res.data.message || 'فشل العكس')
     } catch (e) { notify.error(e.response?.data?.message || 'فشل العكس') }
   }
-  const onSaved = () => { setFormOpen(false); fetchData() }
 
   const resetFilters = () => setFilters({
     branch_id: session?.branch_id,
@@ -122,10 +121,10 @@ export default function JournalEntriesPage() {
     filters.to !== today.format('YYYY-MM-DD') || filters.q
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
-        <div className="page-header-banner" >
-         إدارة القيود اليومية
+        <div className="page-header-banner">
+          إدارة القيود اليومية
         </div>
         <div style={{ marginBottom: 20 }}>
           <Row gutter={[8, 8]}>
@@ -137,7 +136,6 @@ export default function JournalEntriesPage() {
                 options={accounts.map(a => ({ value: a.id, label: `${a.acc_no} - ${a.name}` }))}
               />
             </Col>
-
 
             <Col xs={12} md={6}>
               <Select
@@ -195,13 +193,6 @@ export default function JournalEntriesPage() {
         />
       </Card>
 
-      <JournalEntryFormModal
-        open={formOpen} onClose={() => setFormOpen(false)}
-        entry={editing}
-        helpers={{ accounts, costCenters, currencies, karats }}
-        onSaved={onSaved}
-      />
-
       <JournalEntryViewModal
         open={viewOpen} onClose={() => setViewOpen(false)}
         entry={viewing}
@@ -213,7 +204,7 @@ export default function JournalEntriesPage() {
           try {
             const res = await journalEntriesApi.show(navId, filters)
             if (res.data.success) setViewing(res.data.data)
-          } catch {}
+          } catch { }
         }}
       />
 

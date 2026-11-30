@@ -28,7 +28,7 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  // ✅ فحص الرقم فقط (بدون باسورد) — لجلب الفروع والسنوات
+  // ✅ فحص الرقم فقط (بدون باسورد)
   const checkMobile = async (mobile) => {
     const res = await api.post('/auth/check-mobile', { mobile })
     if (!res.data.success) throw new Error(res.data.message || 'الرقم غير مسجل')
@@ -52,7 +52,8 @@ export function AuthProvider({ children }) {
     })
     if (!res.data.success) throw new Error(res.data.message || 'فشل تسجيل الدخول')
 
-    const { token, user, permissions: perms , company_info} = res.data.data
+    const { token, user, permissions: perms, company_info, settings } = res.data.data
+    
     const sessionData = {
       token,
       user_id:        user.id,
@@ -68,6 +69,16 @@ export function AuthProvider({ children }) {
       fiscal_year:    user.fiscal_year,
       permissions:    perms || [],
       company_info:   company_info || null,
+      
+      default_karat_name:      settings?.default_karat_name || '24',
+      default_karat_id:        settings?.default_karat_id || null,
+      default_store_id:        settings?.default_store_id || null,
+      default_branch_id:       settings?.default_branch_id || null,
+      default_customer_id:     settings?.default_customer_id || null,
+      default_supplier_id:     settings?.default_supplier_id || null,
+      default_safe_id:         settings?.default_safe_id || null,
+      default_bank_id:         settings?.default_bank_id || null,
+      default_cost_center_id:  settings?.default_cost_center_id || null,
     }
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionData))
@@ -76,7 +87,7 @@ export function AuthProvider({ children }) {
     return sessionData
   }
 
-  // ✅ الخروج
+
   const logout = async () => {
     try { await api.post('/auth/logout') } catch {}
     localStorage.removeItem(STORAGE_KEY)
@@ -100,14 +111,33 @@ export function AuthProvider({ children }) {
     setSession(updated)
   }
 
-  // ✅ تحديث الصلاحيات
+  // ✅ تحديث الصلاحيات والإعدادات
   const refreshPermissions = async () => {
     try {
       const res = await api.get('/auth/me')
       if (res.data.success) {
         const perms = res.data.data.permissions || []
         const info  = res.data.data.company_info || null
-        const updated = { ...session, permissions: perms, company_info: info }
+        const settings = res.data.data.settings || null
+        
+        const updated = { 
+          ...session, 
+          permissions: perms, 
+          company_info: info,
+          // ✅ تحديث الإعدادات الافتراضية
+          ...(settings ? {
+            default_karat_name:      settings.default_karat_name || '24',
+            default_karat_id:        settings.default_karat_id || null,
+            default_store_id:        settings.default_store_id || null,
+            default_branch_id:       settings.default_branch_id || null,
+            default_customer_id:     settings.default_customer_id || null,
+            default_supplier_id:     settings.default_supplier_id || null,
+            default_safe_id:         settings.default_safe_id || null,
+            default_bank_id:         settings.default_bank_id || null,
+            default_cost_center_id:  settings.default_cost_center_id || null,
+          } : {})
+        }
+        
         localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
         setSession(updated)
         setPermissions(perms)
@@ -125,7 +155,7 @@ export function AuthProvider({ children }) {
         permissions,
         isAuthenticated,
         loading,
-        checkMobile,          // ✅ ضيفها
+        checkMobile,
         checkCredentials,
         login,
         logout,

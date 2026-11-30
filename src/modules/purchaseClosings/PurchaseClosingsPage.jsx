@@ -41,7 +41,7 @@ export default function PurchaseClosingsPage() {
   })
 
   useEffect(() => {
-    ;(async () => {
+    ; (async () => {
       try {
         const res = await purchaseClosingsApi.options()
         if (res.data?.success) {
@@ -191,10 +191,10 @@ export default function PurchaseClosingsPage() {
   ]
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner" >
-         إدارة تسكير مشتريات
+          إدارة تسكير مشتريات
         </div>
         <div style={{ marginBottom: 16 }}>
           <Row gutter={[8, 8]}>

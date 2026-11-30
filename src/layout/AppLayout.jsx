@@ -12,6 +12,7 @@ export default function AppLayout() {
         style={{
           marginTop: 68,
           padding: 0,
+          
           minHeight: 'calc(100vh - 68px)',
         }}
       >

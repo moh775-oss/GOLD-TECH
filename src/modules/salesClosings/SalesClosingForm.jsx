@@ -14,7 +14,7 @@ import { salesClosingsApi } from './salesClosingsApi.jsx'
 const TYPE_OPTIONS = [
   { value: 'gold', label: 'ذهب' },
   { value: 'both', label: 'ذهب وريال معاً' },
-  
+
   { value: 'cash', label: 'ريال (نقدي)' },
 ]
 
@@ -65,7 +65,7 @@ export default function SalesClosingForm({ open, onClose, closing, helpers = {},
             }
           }
         })
-        .catch(() => {})
+        .catch(() => { })
     }
   }, [localContacts.length, localKarats.length, localUsers.length, isEdit, form])
 
@@ -189,7 +189,7 @@ export default function SalesClosingForm({ open, onClose, closing, helpers = {},
         setPrintOpen(true)
         return
       }
-    } catch {}
+    } catch { }
     setPrintingPayload({
       closing: savedRow,
       print_at: dayjs().format('YYYY-MM-DD HH:mm:ss'),
@@ -288,7 +288,7 @@ export default function SalesClosingForm({ open, onClose, closing, helpers = {},
                     style={{ width: '100%' }}
                     options={localContacts.map((c) => ({
                       value: c.id,
-                      label:  c.name,
+                      label: c.name,
                     }))}
                   />
                 </Form.Item>
@@ -322,7 +322,7 @@ export default function SalesClosingForm({ open, onClose, closing, helpers = {},
             </Form.Item>
           </Col>
           <Col xs={24} md={6}>
-            <Form.Item  name="transaction_type" label="نوع التسكير" rules={[{ required: true, message: 'النوع مطلوب' }]} style={{ marginBottom: 10 }}>
+            <Form.Item name="transaction_type" label="نوع التسكير" rules={[{ required: true, message: 'النوع مطلوب' }]} style={{ marginBottom: 10 }}>
               <Select disabled options={TYPE_OPTIONS} onChange={handleTypeChange} />
             </Form.Item>
           </Col>
@@ -447,7 +447,7 @@ export default function SalesClosingForm({ open, onClose, closing, helpers = {},
   }
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card
         title={isEdit ? 'تعديل تسكير مبيعات' : 'إضافة تسكير مبيعات'}
         extra={

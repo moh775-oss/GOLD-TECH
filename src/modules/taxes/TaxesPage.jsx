@@ -29,8 +29,8 @@ export default function TaxesPage() {
   useEffect(() => { fetchData() }, [fetchData])
 
   const openCreate = () => { setEditing(null); setFormOpen(true) }
-  const openEdit   = (row) => { setEditing(row); setFormOpen(true) }
-  const openView   = (row) => { setViewing(row); setViewOpen(true) }
+  const openEdit = (row) => { setEditing(row); setFormOpen(true) }
+  const openView = (row) => { setViewing(row); setViewOpen(true) }
 
   const onDelete = async (row) => {
     try {
@@ -44,10 +44,10 @@ export default function TaxesPage() {
   const columns = useMemo(() => buildTaxColumns({ onEdit: openEdit, onDelete, onView: openView }), [])
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner" >
-         إدارة  الضرائب
+          إدارة  الضرائب
         </div>
         <DataTable
           title="إدارة الضرائب"
@@ -60,7 +60,7 @@ export default function TaxesPage() {
           onReload={fetchData}
           extraActions={
             <button onClick={openCreate} style={{ background: 'linear-gradient(135deg, #d4a017, #b8860b)', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 16px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(212, 160, 23, 0.35)' }}>
-               إضافة ضريبة
+              إضافة ضريبة
             </button>
           }
         />

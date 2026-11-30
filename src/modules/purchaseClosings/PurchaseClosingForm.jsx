@@ -14,7 +14,7 @@ import { purchaseClosingsApi } from './purchaseClosingsApi.jsx'
 const TYPE_OPTIONS = [
   { value: 'gold', label: 'ذهب' },
   { value: 'both', label: 'ذهب وريال معاً' },
-  
+
   { value: 'cash', label: 'ريال (نقدي)' },
 ]
 
@@ -65,7 +65,7 @@ export default function PurchaseClosingForm({ open, onClose, closing, helpers = 
             }
           }
         })
-        .catch(() => {})
+        .catch(() => { })
     }
   }, [localContacts.length, localKarats.length, localUsers.length, isEdit, form])
 
@@ -189,7 +189,7 @@ export default function PurchaseClosingForm({ open, onClose, closing, helpers = 
         setPrintOpen(true)
         return
       }
-    } catch {}
+    } catch { }
     setPrintingPayload({
       closing: savedRow,
       print_at: dayjs().format('YYYY-MM-DD HH:mm:ss'),
@@ -288,7 +288,7 @@ export default function PurchaseClosingForm({ open, onClose, closing, helpers = 
                     style={{ width: '100%' }}
                     options={localContacts.map((c) => ({
                       value: c.id,
-                      label:  c.name,
+                      label: c.name,
                     }))}
                   />
                 </Form.Item>
@@ -447,7 +447,7 @@ export default function PurchaseClosingForm({ open, onClose, closing, helpers = 
   }
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card
         title={isEdit ? 'تعديل تسكير مشتريات' : 'إضافة تسكير مشتريات'}
         extra={

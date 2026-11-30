@@ -72,7 +72,7 @@ export default function DashboardPage() {
       <QuickSidebar open={sideOpen} isDesktop={isDesktop} onOpenChange={setSideOpen} />
       
       <div className="dashboard-content">
-        <Row gutter={[20, 20]} className="home-cards-row" style={{ paddingBottom: 90, paddingTop: 20, paddingLeft: 20, paddingRight: 20 }}>
+        <Row gutter={[20, 20]} className="home-cards-row" style={{ paddingBottom: 70, paddingTop: 20, paddingLeft: 20, paddingRight: 20 }}>
           {visibleCards.map((item) => (
             <Col xs={12} sm={12} lg={6} key={item.path}>
               <Link to={item.path} className="home-card">

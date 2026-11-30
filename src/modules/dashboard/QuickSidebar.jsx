@@ -8,13 +8,13 @@ import { usePermission } from '../../hooks/usePermission'
 import './quick-sidebar.css'
 
 const quickLinks = [
-  { key: '/sales',            label: 'مبيعات أجور',       icon: <DollarOutlined />,         permission: 'sales_wages.view' },
-  { key: '/purchases',        label: 'مشتريات أجور',      icon: <ShoppingCartOutlined />,   permission: 'purchase_wages.view' },
-  { key: '/receipts',         label: 'سند قبض ذهب / ريال', icon: <AuditOutlined />,         permission: 'receipt_vouchers.view' },
-  { key: '/payments',         label: 'سند صرف ذهب / ريال', icon: <WalletOutlined />,         permission: 'payment_vouchers.view' },
-  { key: '/gold',             label: 'أسعار الذهب',        icon: <InboxOutlined />,          permission: 'gold_prices.view' },
-  { key: '/warehouse-rack',   label: 'صرف مخزني',          icon: <InboxOutlined />,          permission: 'stock_movements.view' },
-  { key: '/warehouse-supply', label: 'توريد مخزني',        icon: <InboxOutlined />,          permission: 'stock_movements.view' },
+  { key: '/sales',                        label: 'مبيعات أجور',       icon: <DollarOutlined />,         permission: 'sales_wages.view' },
+  { key: '/purchases',                    label: 'مشتريات أجور',      icon: <ShoppingCartOutlined />,   permission: 'purchase_wages.view' },
+  { key: '/receipt-vouchers/new',         label: 'سند قبض ذهب / ريال', icon: <AuditOutlined />,         permission: 'receipt_vouchers.view' },
+  { key: '/payment-vouchers/new',         label: 'سند صرف ذهب / ريال', icon: <WalletOutlined />,         permission: 'payment_vouchers.view' },
+  { key: '/gold',                         label: 'أسعار الذهب',        icon: <InboxOutlined />,          permission: 'gold_prices.view' },
+  { key: '/warehouse-rack',               label: 'صرف مخزني',          icon: <InboxOutlined />,          permission: 'stock_movements.view' },
+  { key: '/warehouse-supply',             label: 'توريد مخزني',        icon: <InboxOutlined />,          permission: 'stock_movements.view' },
 ]
 
 export default function QuickSidebar({ open, onOpenChange, isDesktop }) {

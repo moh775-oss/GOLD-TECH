@@ -39,8 +39,8 @@ export default function SafesPage() {
   useEffect(() => { fetchData() }, [fetchData])
 
   const openCreate = () => { setEditing(null); setFormOpen(true) }
-  const openEdit   = (row) => { setEditing(row); setFormOpen(true) }
-  const openView   = (row) => { setViewing(row); setViewOpen(true) }
+  const openEdit = (row) => { setEditing(row); setFormOpen(true) }
+  const openView = (row) => { setViewing(row); setViewOpen(true) }
 
   const onDelete = async (row) => {
     try {
@@ -64,10 +64,10 @@ export default function SafesPage() {
   )
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner" >
-         إدارة  الصناديق
+          إدارة  الصناديق
         </div>
         <DataTable
           title="إدارة الصناديق"
@@ -88,7 +88,7 @@ export default function SafesPage() {
                 boxShadow: '0 4px 12px rgba(212, 160, 23, 0.35)',
               }}
             >
-               إضافة صندوق
+              إضافة صندوق
             </button>
           }
         />

@@ -3,8 +3,8 @@ import { DollarOutlined, ShoppingCartOutlined, AppstoreOutlined, FileTextOutline
 export const homeCards = [
   // { path: '/', title: 'لوحة التحكم', desc: 'نظرة عامة على النظام', icon: <DashboardOutlined />, permission: null },
   { path: '/company', title: 'إدارة الشركات', desc: 'إدارة الشركات المشتركة', icon: <ApartmentOutlined />, permission: 'companies.view', superAdminOnly: true },
-  { path: '/sales-closings', title: 'تسكير مبيعات', desc: 'إغلاق وتسوية المبيعات', icon: <DollarOutlined />, permission: 'sales_closing.view' },
-  { path: '/purchase-closings', title: 'تسكير مشتريات', desc: 'إغلاق وتسوية المشتريات', icon: <ShoppingCartOutlined />, permission: 'purchase_closing.view' },
+  { path: '/sales-closings/new', title: 'تسكير مبيعات', desc: 'إغلاق وتسوية المبيعات', icon: <DollarOutlined />, permission: 'sales_closing.view' },
+  { path: '/purchase-closings/new', title: 'تسكير مشتريات', desc: 'إغلاق وتسوية المشتريات', icon: <ShoppingCartOutlined />, permission: 'purchase_closing.view' },
   { path: '/items', title: 'الأصناف', desc: 'إدارة الأصناف والوحدات', icon: <AppstoreOutlined />, permission: 'items.view' },
   { path: '/reports/statement', title: 'كشف حساب', desc: 'عرض حركة الحساب', icon: <FileTextOutlined />, permission: 'reports.contacts' },
   { path: '/customers', title: 'العملاء', desc: 'إدارة بيانات العملاء', icon: <TeamOutlined />, permission: 'contacts.view' },

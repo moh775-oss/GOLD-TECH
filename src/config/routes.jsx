@@ -17,21 +17,25 @@ import TaxesPage from '../modules/taxes/TaxesPage'
 import CurrenciesPage from '../modules/currencies/CurrenciesPage'
 import CostCentersPage from '../modules/costCenters/CostCentersPage'
 import ItemsPage from '../modules/items/ItemsPage'
+import ItemForm from '../modules/items/ItemFormModal'
 import ItemCategoriesPage from '../modules/itemCategories/ItemCategoriesPage'
 import KaratsPage from '../modules/karats/KaratsPage'
 import Branches from '../modules/branches/BranchesPage'
 import UsersPage from '../modules/users/UsersPage'
 import UsersPermissionsPage from '../modules/permissions/UsersPermissionsPage'
 import JournalEntriesPage from '../modules/journalEntries/JournalEntriesPage'
+import JournalEntryForm from '../modules/journalEntries/JournalEntryFormModal.jsx'
 import ReceiptVouchersPage from '../modules/vouchers/receipt/ReceiptVouchersPage'
 import PaymentVouchersPage from '../modules/vouchers/payment/PaymentVouchersPage'
+import PaymentVoucherForm from '../modules/vouchers/payment/PaymentVoucherFormModal.jsx'
+import ReceiptVoucherForm from '../modules/vouchers/receipt/ReceiptVoucherFormModal.jsx'
 import SalesClosingsPage from '../modules/salesClosings/SalesClosingsPage.jsx'
 import SalesClosingForm from '../modules/salesClosings/SalesClosingForm.jsx'
 import PurchaseClosingsPage from '../modules/purchaseClosings/PurchaseClosingsPage.jsx'
 import PurchaseClosingForm from '../modules/purchaseClosings/PurchaseClosingForm.jsx'
 import AccountStatementPage from '../modules/accountStatement/AccountStatementPage'
 import GoldOpeningBalancesPage from '../modules/goldOpeningBalances/GoldOpeningBalancesPage'
-
+import CompanySettingsPage from '../modules/settings/CompanySettingsPage'
 
 const CompanyGuard = ({ children }) => {
   const { user } = useAuth()
@@ -50,6 +54,9 @@ export const ROUTES = [
   { path: '/company', key: 'company', label: 'إدارة الشركات', icon: <ApartmentOutlined />, component: () => <CompanyGuard><CompanyPage /></CompanyGuard>, showInMenu: true, public: false, withLayout: false },
   { path: '/companies/:id/report', key: 'company-report', label: 'تقرير شركة', icon: <BarChartOutlined />, component: () => <CompanyGuard><CompanyReportPage /></CompanyGuard>, showInMenu: false, public: false, withLayout: false },
   { path: '/company-info', key: 'company-info', label: 'بيانات الشركة', icon: <ApartmentOutlined />, component: CompanyInfoPage, showInMenu: true, public: false, withLayout: false, permission: 'company_info.manage' },
+  
+  // الإعدادات
+  { path: '/settings', key: 'settings', label: 'الإعدادات', icon: <SettingOutlined />, component: CompanySettingsPage, showInMenu: true, public: false, withLayout: false, permission: 'settings.manage', },
   
   // المستخدمون والأدوار
   { path: '/users', key: 'users', label: 'المستخدمون', icon: <UserOutlined />, component: UsersPage, showInMenu: true, public: false, withLayout: false, permission: 'users.view' },
@@ -70,18 +77,28 @@ export const ROUTES = [
   
   // الأصناف
   { path: '/items', key: 'items', label: 'الأصناف', icon: <AppstoreOutlined />, component: ItemsPage, showInMenu: true, public: false, withLayout: false, permission: 'items.view' },
+  { path: '/items/new', key: 'items-new', label: 'إضافة صنف', icon: null, component: ItemForm, showInMenu: false, public: false, withLayout: false, permission: 'items.view' },
+  { path: '/items/:id/edit', key: 'items-edit', label: 'تعديل صنف', icon: null, component: ItemForm, showInMenu: false, public: false, withLayout: false, permission: 'items.view' },
   { path: '/itemCategories', key: 'itemCategories', label: 'مجموعة الأصناف', icon: <AppstoreOutlined />, component: ItemCategoriesPage, showInMenu: true, public: false, withLayout: false, permission: 'item_categories.view' },
   { path: '/karats', key: 'karats', label: 'العيارات', icon: null, component: KaratsPage, showInMenu: true, public: false, withLayout: false, permission: 'karats.view' },
   
   // التقارير والقيود
   { path: '/reports/statement', key: 'account-statement', label: 'كشف حساب', icon: <FileTextOutlined />, component: AccountStatementPage, showInMenu: true, public: false, withLayout: false, permission: 'reports.contacts' },
   { path: '/journal-entries', key: 'journal-entries', label: 'القيود اليومية', icon: <FileTextOutlined />, component: JournalEntriesPage, showInMenu: true, public: false, withLayout: false, permission: 'journal.view' },
+  { path: '/journal-entries/new', key: 'journal-entries-new', label: 'إضافة قيد يومي', icon: null, component: JournalEntryForm, showInMenu: false, public: false, withLayout: false, permission: 'journal.view' },
+  { path: '/journal-entries/:id/edit', key: 'journal-entries-edit', label: 'تعديل قيد يومي', icon: null, component: JournalEntryForm, showInMenu: false, public: false, withLayout: false, permission: 'journal.view' },
   { path: '/gold-opening-balances', key: 'gold-opening-balances', label: 'رصيد افتتاحي', icon: <FileDoneOutlined />, component: GoldOpeningBalancesPage, showInMenu: true, public: false, withLayout: false, permission: 'gold_opening_balances.view' },
   
-  // السندات
+    // السندات
   { path: '/receipts', key: 'receipt', label: 'سندات القبض', icon: <AuditOutlined />, component: ReceiptVouchersPage, showInMenu: true, public: false, withLayout: false, permission: 'receipt_vouchers.view' },
+  { path: '/receipt-vouchers/new', key: 'receipt-new', label: 'إضافة سند قبض', icon: null, component: ReceiptVoucherForm, showInMenu: false, public: false, withLayout: false, permission: 'receipt_vouchers.view' },
+  { path: '/receipt-vouchers/:id/edit', key: 'receipt-edit', label: 'تعديل سند قبض', icon: null, component: ReceiptVoucherForm, showInMenu: false, public: false, withLayout: false, permission: 'receipt_vouchers.view' },
+
   { path: '/payments', key: 'payment', label: 'سندات الصرف', icon: <WalletOutlined />, component: PaymentVouchersPage, showInMenu: true, public: false, withLayout: false, permission: 'payment_vouchers.view' },
-  
+  { path: '/payment-vouchers/new', key: 'payment-new', label: 'إضافة سند صرف', icon: null, component: PaymentVoucherForm, showInMenu: false, public: false, withLayout: false, permission: 'payment_vouchers.view' },
+  { path: '/payment-vouchers/:id/edit', key: 'payment-edit', label: 'تعديل سند صرف', icon: null, component: PaymentVoucherForm, showInMenu: false, public: false, withLayout: false, permission: 'payment_vouchers.view' },
+
+
   // تسكير المبيعات والمشتريات
   { path: '/sales-closings', key: 'sales-closings', label: 'تسكير المبيعات', icon: <DollarOutlined />, component: SalesClosingsPage, showInMenu: true, public: false, withLayout: false, permission: 'sales_closing.view' },
   { path: '/sales-closings/new', key: 'sales-closings-new', label: 'إضافة تسكير مبيعات', icon: null, component: SalesClosingForm, showInMenu: false, public: false, withLayout: false, permission: 'sales_closing.view' },

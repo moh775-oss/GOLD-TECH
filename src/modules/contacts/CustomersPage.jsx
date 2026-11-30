@@ -24,7 +24,7 @@ export default function CustomersPage() {
     const branchId = session?.branch_id
     try {
       const res = await contactsApi.list({
-        branch_id:  branchId, 
+        branch_id: branchId,
         contact_type: 'customer',
       })
       if (res.data.success) {
@@ -43,11 +43,11 @@ export default function CustomersPage() {
 
   // ===== الأزرار =====
   const openCreate = () => { setEditing(null); setFormOpen(true) }
-  const openEdit   = (row) => { setEditing(row); setFormOpen(true) }
-  const openView   = (row) => { setViewing(row); setViewOpen(true) }
+  const openEdit = (row) => { setEditing(row); setFormOpen(true) }
+  const openView = (row) => { setViewing(row); setViewOpen(true) }
 
   const onDelete = async (row) => {
-    
+
     try {
       const res = await contactsApi.remove(row.id)
       if (res.data.success) {
@@ -77,10 +77,10 @@ export default function CustomersPage() {
   )
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
         <div className="page-header-banner" >
-         إدارة العملاء
+          إدارة العملاء
         </div>
         <DataTable
           title="إدارة العملاء"
@@ -105,7 +105,7 @@ export default function CustomersPage() {
                 boxShadow: '0 4px 12px rgba(212, 160, 23, 0.35)',
               }}
             >
-               إضافة عميل
+              إضافة عميل
             </button>
           }
         />

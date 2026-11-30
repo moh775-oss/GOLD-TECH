@@ -76,7 +76,7 @@ export default function PrintHeader({ info, logoHeight = 80, borderColor = '#EEC
         </div>
         <div>VAT: {v(info.tax_number)}</div>
         <div>CR: {v(info.commercial_register)}</div>
-        <div>Address: {v(info.address)}</div>
+        <div>Address: {info.address_en || ' '}</div>
         <div>Email: {v(info.email)}</div>
       </div>
     </div>

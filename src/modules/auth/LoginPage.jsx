@@ -188,7 +188,7 @@ export default function LoginPage() {
               disabled={!mobileVerified}
               options={branches.map((b) => ({
                 value: b.id,
-                label: b.is_main ? `${b.name} (رئيسي)` : b.name,
+                label: b.is_main ? `${b.name} ` : b.name,
               }))}
             />
           </Form.Item>

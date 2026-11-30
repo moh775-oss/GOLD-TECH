@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Card, Select, Col, Row, Button, DatePicker } from 'antd'
 import { ClearOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
@@ -6,7 +7,6 @@ import DataTable from '../../../components/ReportGenerator.jsx'
 import notify from '../../../lib/notify.jsx'
 import { useAuth } from '../../../contexts/AuthContext.jsx'
 import { receiptVouchersApi } from './receiptVouchersApi.jsx'
-import ReceiptVoucherFormModal from './ReceiptVoucherFormModal.jsx'
 import ReceiptVoucherViewModal from './ReceiptVoucherViewModal.jsx'
 import ReceiptVoucherPrintModal from './ReceiptVoucherPrintModal.jsx'
 import { buildReceiptVoucherColumns } from './receiptVouchersConfig.jsx'
@@ -18,12 +18,11 @@ const getDefaultDateRange = () => ({
 
 export default function ReceiptVouchersPage() {
   const { session } = useAuth()
+  const navigate = useNavigate()
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(false)
-  const [formOpen, setFormOpen] = useState(false)
   const [viewOpen, setViewOpen] = useState(false)
   const [printOpen, setPrintOpen] = useState(false)
-  const [editing, setEditing] = useState(null)
   const [viewing, setViewing] = useState(null)
   const [printing, setPrinting] = useState(null)
 
@@ -49,7 +48,6 @@ export default function ReceiptVouchersPage() {
     q: undefined,
   }))
 
-  // جلب كل الـ helpers من endpoint واحد
   useEffect(() => {
     (async () => {
       try {
@@ -85,8 +83,9 @@ export default function ReceiptVouchersPage() {
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  const openCreate = () => { setEditing(null); setFormOpen(true) }
-  const openEdit = (row) => { setEditing(row); setFormOpen(true) }
+  const openCreate = () => navigate('/receipt-vouchers/new')
+  const openEdit = (row) => navigate(`/receipt-vouchers/${row.id}/edit`)
+
   const openView = async (row) => {
     try {
       const res = await receiptVouchersApi.show(row.id, filters)
@@ -113,7 +112,6 @@ export default function ReceiptVouchersPage() {
       else notify.error(res.data.message || 'فشل الترحيل')
     } catch (e) { notify.error(e.response?.data?.message || 'فشل الترحيل') }
   }
-  const onSaved = () => { setFormOpen(false); fetchData() }
 
   const resetFilters = () => setFilters({
     branch_id: session?.branch_id,
@@ -124,6 +122,7 @@ export default function ReceiptVouchersPage() {
 
   const columns = useMemo(
     () => buildReceiptVoucherColumns({ onEdit: openEdit, onDelete, onView: openView, onPrint: openPrint, onPost }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   )
 
@@ -136,10 +135,10 @@ export default function ReceiptVouchersPage() {
     (filters.to && dayjs(filters.to).format('YYYY-MM-DD') !== defaultRange.to)
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-container-pad">
       <Card>
-        <div className="page-header-banner" >
-          إدارة  سندات القبض
+        <div className="page-header-banner">
+          إدارة سندات القبض
         </div>
         <div style={{ marginBottom: 20 }}>
           <Row gutter={[8, 8]}>
@@ -200,13 +199,6 @@ export default function ReceiptVouchersPage() {
           }
         />
       </Card>
-
-      <ReceiptVoucherFormModal
-        open={formOpen} onClose={() => setFormOpen(false)}
-        voucher={editing}
-        helpers={{ contacts, safes, banks, stores, currencies, karats, costCenters }}
-        onSaved={onSaved}
-      />
 
       <ReceiptVoucherViewModal
         open={viewOpen} onClose={() => setViewOpen(false)}
