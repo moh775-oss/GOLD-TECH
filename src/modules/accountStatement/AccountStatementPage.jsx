@@ -412,7 +412,7 @@ export default function AccountStatementPage() {
   }, [accountInfo, filters, summary, rows, session?.name])
 
   return (
-    <div style={{ padding: 24 }}>
+    <div  className="page-container-pad">
       <Card>
         <div className="page-header-banner">كشف حساب</div>
 
