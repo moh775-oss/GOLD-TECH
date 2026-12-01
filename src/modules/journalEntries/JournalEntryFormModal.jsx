@@ -805,13 +805,13 @@ export default function JournalEntryForm({ open, onClose, entry, helpers = {}, o
         }
       >
         {formContent}
-        <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ marginTop: 16, }}>
           <Button
             type="primary"
             icon={<SaveOutlined />}
             loading={saving}
             onClick={handleOk}
-            style={{ background: '#b8860b', borderColor: '#b8860b' }}
+            style={{ background: '#b8860b', borderColor: '#b8860b' , width:'200px' }}
           >
             حفظ
           </Button>

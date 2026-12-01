@@ -382,19 +382,22 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
         extra={
           <Space>
             <Button icon={<ArrowRightOutlined />} onClick={() => navigate('/items')}>رجوع</Button>
+
+          </Space>
+        }
+      >
+        {formContent}
+         <Space>
             <Button
               type="primary"
               icon={<SaveOutlined />}
               loading={saving}
               onClick={handleOk}
-              style={{ background: '#b8860b', borderColor: '#b8860b' }}
+              style={{ background: '#b8860b', borderColor: '#b8860b' ,width:'200px', marginTop:20 }}
             >
               حفظ
             </Button>
           </Space>
-        }
-      >
-        {formContent}
       </Card>
     </div>
   )

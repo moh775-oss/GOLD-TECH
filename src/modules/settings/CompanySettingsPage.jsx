@@ -25,7 +25,6 @@ import dayjs from 'dayjs'
 import notify from '../../lib/notify.jsx'
 import { companySettingsApi } from './companySettingsApi.jsx'
 
-// ✅ ستايل التبويبات (نفس الكود الذي أرسلته)
 const tabsStyles = {
     root: { borderWidth: 2, borderStyle: 'none', padding: 16, marginBottom: 10 },
     header: { backgroundColor: 'rgba(250, 228, 167, 0.96)' },
@@ -323,6 +322,11 @@ export default function CompanySettingsPage() {
                     </Form.Item>
                 </Col>
                 <Col xs={12} md={6}>
+                    <Form.Item name="notification_sound_enabled" label="صوت الإشعارات والتنبيهات" valuePropName="checked">
+                        <Switch disabled={!notificationsEnabled} checkedChildren="مفعل" unCheckedChildren="صامت" />
+                    </Form.Item>
+                </Col>
+                <Col xs={12} md={6}>
                     <Form.Item name="wage_notifications_enabled" label="تفعيل تنبيهات الأجور" valuePropName="checked">
                         <Switch disabled={!notificationsEnabled} checkedChildren="مفعل" unCheckedChildren="معطل" />
                     </Form.Item>
@@ -431,13 +435,11 @@ export default function CompanySettingsPage() {
                         <Button icon={<ReloadOutlined />} onClick={fetchSettings} loading={loading}>
                             تحديث
                         </Button>
-
                     </Space>
                 }
             >
                 <Spin spinning={loading}>
                     <Form form={form} layout="vertical" dir="rtl">
-
                         <Tabs
                             activeKey={activeTab}
                             onChange={setActiveTab}
@@ -447,7 +449,6 @@ export default function CompanySettingsPage() {
                     </Form>
                 </Spin>
                 <Space>
-
                     <Button
                         type="primary"
                         icon={<SaveOutlined />}

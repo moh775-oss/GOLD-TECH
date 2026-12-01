@@ -7,27 +7,40 @@ import {
   InfoCircleOutlined,
 } from "@ant-design/icons";
 
+const STORAGE_KEY = "auth_session";
+
 const successSound = new Audio("/sounds/success_3.mp3");
 const errorSound = new Audio("/sounds/error.mp3");
 const warningSound = new Audio("/sounds/warning.mp3");
 const infoSound = new Audio("/sounds/info.mp3");
 
+const isSoundEnabled = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return true;
+    const parsed = JSON.parse(raw);
+    if (parsed?.notifications_enabled === false) return false;
+    if (parsed?.notification_sound_enabled === false) return false;
+    return true;
+  } catch {
+    return true;
+  }
+};
+
 const play = (audio) => {
+  if (!isSoundEnabled()) return;
   try {
     audio.currentTime = 0;
     audio.play().catch(() => {});
   } catch {}
 };
 
-
 const show = (text, icon, background, audio) => {
   play(audio);
 
   notification.open({
     className: "attl-notification",
-
     message: null,
-
     description: (
       <div
         style={{
@@ -42,15 +55,10 @@ const show = (text, icon, background, audio) => {
         {text}
       </div>
     ),
-
     closeIcon: null,
-
     placement: "topRight",
-
     duration: 2.5,
-
     icon,
-
     style: {
       width: "fit-content",
       minWidth: 220,
@@ -64,70 +72,42 @@ const show = (text, icon, background, audio) => {
   });
 };
 
-
-
 const notify = {
-
   success(text) {
     show(
       text,
-      <CheckCircleOutlined
-        style={{
-          color: "#fff",
-          fontSize: 24,
-        }}
-      />,
+      <CheckCircleOutlined style={{ color: "#fff", fontSize: 24 }} />,
       "linear-gradient(135deg,#16a34a,#22c55e)",
       successSound
     );
   },
 
-
   error(text) {
     show(
       text,
-      <CloseCircleOutlined
-        style={{
-          color: "#fff",
-          fontSize: 24,
-        }}
-      />,
+      <CloseCircleOutlined style={{ color: "#fff", fontSize: 24 }} />,
       "linear-gradient(135deg,#dc2626,#ef4444)",
       errorSound
     );
   },
 
-
   warning(text) {
     show(
       text,
-      <ExclamationCircleOutlined
-        style={{
-          color: "#fff",
-          fontSize: 24,
-        }}
-      />,
+      <ExclamationCircleOutlined style={{ color: "#fff", fontSize: 24 }} />,
       "linear-gradient(135deg,#ea580c,#f97316)",
       warningSound
     );
   },
 
-
   info(text) {
     show(
       text,
-      <InfoCircleOutlined
-        style={{
-          color: "#fff",
-          fontSize: 24,
-        }}
-      />,
+      <InfoCircleOutlined style={{ color: "#fff", fontSize: 24 }} />,
       "linear-gradient(135deg,#2563eb,#3b82f6)",
       infoSound
     );
   },
-
 };
-
 
 export default notify;

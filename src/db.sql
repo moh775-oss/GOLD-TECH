@@ -331,6 +331,28 @@ INSERT INTO document_types (type_code, trans_code, name, name_en, sort_order) VA
 ('SALES_CLOSING',    'S1', 'تسكير مبيعات',  'Sales Closing',    60),
 ('PURCHASE_CLOSING', 'P1', 'تسكير مشتريات', 'Purchase Closing', 61);
 
+
+INSERT INTO document_types
+(type_code, trans_code, name, name_en, trans_rest_type, system_id, op_calc, sort_order) VALUES
+-- ذهب صافي (مستقل لوحده)
+('PURE_PURCHASE',        '61', 'مشتريات ذهب صافي',        'Pure Gold Purchase',        NULL, 2,  1, 62),
+('PURE_SALE',            '62', 'مبيعات ذهب صافي',         'Pure Gold Sale',            NULL, 1, -1, 63),
+('PURE_PURCHASE_RETURN', '63', 'مرتجع مشتريات ذهب صافي',  'Pure Gold Purchase Return', NULL, 2, -1, 64),
+('PURE_SALE_RETURN',     '64', 'مرتجع مبيعات ذهب صافي',   'Pure Gold Sale Return',     NULL, 1,  1, 65),
+
+-- مصاغ (مستقل لوحده)
+('WORKED_PURCHASE',        '65', 'مشتريات مصاغ',           'Worked Gold Purchase',        NULL, 2,  1, 66),
+('WORKED_SALE',            '66', 'مبيعات مصاغ',            'Worked Gold Sale',            NULL, 1, -1, 67),
+('WORKED_PURCHASE_RETURN', '67', 'مرتجع مشتريات مصاغ',     'Worked Gold Purchase Return', NULL, 2, -1, 68),
+('WORKED_SALE_RETURN',     '68', 'مرتجع مبيعات مصاغ',      'Worked Gold Sale Return',     NULL, 1,  1, 69),
+
+-- أجور ومرتجع أجور (مبيعات ومشتريات)
+('SALES_WAGE',             '71', 'مبيعات أجور ',             'Sales Wages',                 NULL, 1, -1, 71),
+('SALES_WAGE_RETURN',      '72', 'مرتجع مبيعات أجور ',      'Sales Wage Return',           NULL, 1,  1, 72),
+('PURCHASE_WAGE',          '73', ' مشتريات أجور',           'Purchase Wages',              NULL, 2,  1, 73),
+('PURCHASE_WAGE_RETURN',   '74', ' مرتجع مشتريات أجور',    'Purchase Wage Return',        NULL, 2, -1, 74);
+
+
 INSERT INTO account_mappings (company_id, `key`, acc_no) VALUES
 (1, 'SALES_CLOSING_REVENUE', '4101'),
 (1, 'SALES_CLOSING_WAGES',   '4102'),

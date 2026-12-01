@@ -29,13 +29,80 @@ import ReceiptVouchersPage from '../modules/vouchers/receipt/ReceiptVouchersPage
 import PaymentVouchersPage from '../modules/vouchers/payment/PaymentVouchersPage'
 import PaymentVoucherForm from '../modules/vouchers/payment/PaymentVoucherFormModal.jsx'
 import ReceiptVoucherForm from '../modules/vouchers/receipt/ReceiptVoucherFormModal.jsx'
-import SalesClosingsPage from '../modules/salesClosings/SalesClosingsPage.jsx'
-import SalesClosingForm from '../modules/salesClosings/SalesClosingForm.jsx'
-import PurchaseClosingsPage from '../modules/purchaseClosings/PurchaseClosingsPage.jsx'
-import PurchaseClosingForm from '../modules/purchaseClosings/PurchaseClosingForm.jsx'
 import AccountStatementPage from '../modules/accountStatement/AccountStatementPage'
 import GoldOpeningBalancesPage from '../modules/goldOpeningBalances/GoldOpeningBalancesPage'
 import CompanySettingsPage from '../modules/settings/CompanySettingsPage'
+
+
+
+// ==================== المبيعات ====================
+
+  // تسكير المبيعات
+  import SalesClosingsPage from '../modules/salesClosings/SalesClosingsPage'
+  import SalesClosingForm from '../modules/salesClosings/SalesClosingForm'
+
+// مبيعات المصاغ
+import SalesJewelryReport from '../modules/salesInvoices/SalesJewelryReport'
+import SalesJewelryForm from '../modules/salesInvoices/SalesJewelryForm'
+
+// مبيعات الصافي
+import SalesNetReport from '../modules/salesInvoices/SalesNetReport'
+import SalesNetForm from '../modules/salesInvoices/SalesNetForm'
+
+
+// // مبيعات الأجور
+// import SalesWagesReport from '../modules/salesInvoices/SalesWagesReport'
+// import SalesWagesForm from '../modules/salesInvoices/SalesWagesForm'
+
+
+// // مرتجعات المبيعات
+// import SalesReturnJewelryReport from '../modules/salesReturnJewelry/SalesReturnJewelryReport'
+// import SalesReturnJewelryForm from '../modules/salesReturnJewelry/SalesReturnJewelryForm'
+
+// import SalesReturnNetReport from '../modules/salesReturnNet/SalesReturnNetReport'
+// import SalesReturnNetForm from '../modules/salesReturnNet/SalesReturnNetForm'
+
+// import SalesReturnWagesReport from '../modules/salesReturnWages/SalesReturnWagesReport'
+// import SalesReturnWagesForm from '../modules/salesReturnWages/SalesReturnWagesForm'
+
+// import SalesReturnClosingReport from '../modules/salesReturnClosing/SalesReturnClosingReport'
+// import SalesReturnClosingForm from '../modules/salesReturnClosing/SalesReturnClosingForm'
+
+
+// ==================== المشتريات ====================
+
+// تسكير المشتريات
+import PurchaseClosingsPage from '../modules/purchaseClosings/PurchaseClosingsPage'
+import PurchaseClosingForm from '../modules/purchaseClosings/PurchaseClosingForm'
+
+// // مشتريات المصاغ
+// import PurchaseJewelryReport from '../modules/purchaseInvoices/PurchaseJewelryReport'
+// import PurchaseJewelryForm from '../modules/purchaseInvoices/PurchaseJewelryForm'
+
+// // مشتريات الصافي
+// import PurchaseNetReport from '../modules/purchaseInvoices/PurchaseNetReport'
+// import PurchaseNetAddPage from '../modules/purchaseInvoices/PurchaseNetAddPage'
+// import PurchaseNetForm from '../modules/purchaseInvoices/PurchaseNetForm'
+
+// // مشتريات الأجور
+// import PurchaseWagesReport from '../modules/purchaseInvoices/PurchaseWagesReport'
+// import PurchaseWagesForm from '../modules/purchaseInvoices/PurchaseWagesForm'
+
+
+// // مرتجعات المشتريات
+// import PurchaseReturnJewelryReport from '../modules/purchaseReturnJewelry/PurchaseReturnJewelryReport'
+// import PurchaseReturnJewelryForm from '../modules/purchaseReturnJewelry/PurchaseReturnJewelryForm'
+
+// import PurchaseReturnNetReport from '../modules/purchaseReturnNet/PurchaseReturnNetReport'
+// import PurchaseReturnNetForm from '../modules/purchaseReturnNet/PurchaseReturnNetForm'
+
+// import PurchaseReturnWagesReport from '../modules/purchaseReturnWages/PurchaseReturnWagesReport'
+// import PurchaseReturnWagesForm from '../modules/purchaseReturnWages/PurchaseReturnWagesForm'
+
+// import PurchaseReturnClosingReport from '../modules/purchaseReturnClosing/PurchaseReturnClosingReport'
+// import PurchaseReturnClosingForm from '../modules/purchaseReturnClosing/PurchaseReturnClosingForm'
+
+
 
 const CompanyGuard = ({ children }) => {
   const { user } = useAuth()
@@ -106,6 +173,66 @@ export const ROUTES = [
   { path: '/purchase-closings', key: 'purchase-closings', label: 'تسكير المشتريات', icon: <ShoppingCartOutlined />, component: PurchaseClosingsPage, showInMenu: true, public: false, withLayout: false, permission: 'purchase_closing.view' },
   { path: '/purchase-closings/new', key: 'purchase-closings-new', label: 'إضافة تسكير مشتريات', icon: null, component: PurchaseClosingForm, showInMenu: false, public: false, withLayout: false, permission: 'purchase_closing.view' },
   { path: '/purchase-closings/:id/edit', key: 'purchase-closings-edit', label: 'تعديل تسكير مشتريات', icon: null, component: PurchaseClosingForm, showInMenu: false, public: false, withLayout: false, permission: 'purchase_closing.view' },
+
+
+
+  // مبيعات المصاغ
+  {path: '/sales-jewelry',key: 'sales-jewelry',label: 'قائمة مبيعات مصاغ',icon: <DollarOutlined />,component: SalesJewelryReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_jewelry.view',},
+  {path: '/sales-jewelry/new',key: 'sales-jewelry-new',label: 'إضافة مبيعات مصاغ',icon: null,component: SalesJewelryForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_jewelry.create',},
+  {path: '/sales-jewelry/:id/edit',key: 'sales-jewelry-edit',label: 'تعديل مبيعات مصاغ',icon: null,component: SalesJewelryForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_jewelry.edit',},
+  // مبيعات الصافي
+  {path: '/sales-net',key: 'sales-net',label: 'قائمة مبيعات صافي',icon: <DollarOutlined />,component: SalesNetReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_net.view',},
+  {path: '/sales-net/new',key: 'sales-net-new',label: 'إضافة مبيعات صافي',icon: null,component: SalesNetForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.create',},
+  {path: '/sales-net/:id/edit',key: 'sales-net-edit',label: 'تعديل مبيعات صافي',icon: null,component: SalesNetForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.edit',},
+  
+  
+  // // مبيعات الأجور
+  // {path: '/sales-wages',key: 'sales-wages',label: 'قائمة مبيعات أجور',icon: <DollarOutlined />,component: SalesWagesReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_wages.view',},
+  // {path: '/sales-wages/new',key: 'sales-wages-new',label: 'إضافة مبيعات أجور',icon: null,component: SalesWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_wages.create',},
+  // {path: '/sales-wages/:id/edit',key: 'sales-wages-edit',label: 'تعديل مبيعات أجور',icon: null,component: SalesWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_wages.edit',},
+  // // مرتجع مبيعات المصاغ
+  // {path: '/sales-return-jewelry',key: 'sales-return-jewelry',label: 'قائمة مرتجع مصاغ',icon: <RollbackOutlined />,component: SalesReturnJewelryReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_return_jewelry.view',},
+  // {path: '/sales-return-jewelry/new',key: 'sales-return-jewelry-new',label: 'إضافة مرتجع مصاغ',icon: null,component: SalesReturnJewelryForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_return_jewelry.create',},
+  // {path: '/sales-return-jewelry/:id/edit',key: 'sales-return-jewelry-edit',label: 'تعديل مرتجع مصاغ',icon: null,component: SalesReturnJewelryForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_return_jewelry.edit',},
+  // // مرتجع مبيعات الصافي
+  // {path: '/sales-return-net',key: 'sales-return-net',label: 'قائمة مرتجع صافي',icon: <RollbackOutlined />,component: SalesReturnNetReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_return_net.view',},
+  // {path: '/sales-return-net/new',key: 'sales-return-net-new',label: 'إضافة مرتجع صافي',icon: null,component: SalesReturnNetForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_return_net.create',},
+  // {path: '/sales-return-net/:id/edit',key: 'sales-return-net-edit',label: 'تعديل مرتجع صافي',icon: null,component: SalesReturnNetForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_return_net.edit',},
+  // // مرتجع مبيعات الأجور
+  // {path: '/sales-return-wages',key: 'sales-return-wages',label: 'قائمة مرتجع أجور',icon: <RollbackOutlined />,component: SalesReturnWagesReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_return_wages.view',},
+  // {path: '/sales-return-wages/new',key: 'sales-return-wages-new',label: 'إضافة مرتجع أجور',icon: null,component: SalesReturnWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_return_wages.create',},
+  // {path: '/sales-return-wages/:id/edit',key: 'sales-return-wages-edit',label: 'تعديل مرتجع أجور',icon: null,component: SalesReturnWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_return_wages.edit',},
+  // // مرتجع مبيعات التسكير
+  // {path: '/sales-return-closing',key: 'sales-return-closing',label: 'قائمة مرتجع تسكير',icon: <RollbackOutlined />,component: SalesReturnClosingReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_return_closing.view',},
+  // {path: '/sales-return-closing/new',key: 'sales-return-closing-new',label: 'إضافة مرتجع تسكير',icon: null,component: SalesReturnClosingForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_return_closing.create',},
+  // {path: '/sales-return-closing/:id/edit',key: 'sales-return-closing-edit',label: 'تعديل مرتجع تسكير',icon: null,component: SalesReturnClosingForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_return_closing.edit',},
+  // // مشتريات المصاغ
+  // {path: '/purchase-jewelry',key: 'purchase-jewelry',label: 'قائمة مشتريات مصاغ',icon: <ShoppingCartOutlined />,component: PurchaseJewelryReport,showInMenu: true,public: false,withLayout: false,permission: 'purchase_jewelry.view',},
+  // {path: '/purchase-jewelry/new',key: 'purchase-jewelry-new',label: 'إضافة مشتريات مصاغ',icon: null,component: PurchaseJewelryForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_jewelry.create',},
+  // {path: '/purchase-jewelry/:id/edit',key: 'purchase-jewelry-edit',label: 'تعديل مشتريات مصاغ',icon: null,component: PurchaseJewelryForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_jewelry.edit',},
+  // // مشتريات الصافي
+  // {path: '/purchase-net',key: 'purchase-net',label: 'قائمة مشتريات صافي',icon: <ShoppingCartOutlined />,component: PurchaseNetReport,showInMenu: true,public: false,withLayout: false,permission: 'purchase_net.view',},
+  // {path: '/purchase-net/new',key: 'purchase-net-new',label: 'إضافة مشتريات صافي',icon: null,component: PurchaseNetAddPage,showInMenu: false,public: false,withLayout: false,permission: 'purchase_net.create',},
+  // {path: '/purchase-net/:id/edit',key: 'purchase-net-edit',label: 'تعديل مشتريات صافي',icon: null,component: PurchaseNetForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_net.edit',},
+  // // مشتريات الأجور
+  // {path: '/purchase-wages',key: 'purchase-wages',label: 'قائمة مشتريات أجور',icon: <ShoppingCartOutlined />,component: PurchaseWagesReport,showInMenu: true,public: false,withLayout: false,permission: 'purchase_wages.view',},
+  // {path: '/purchase-wages/new',key: 'purchase-wages-new',label: 'إضافة مشتريات أجور',icon: null,component: PurchaseWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_wages.create',},
+  // {path: '/purchase-wages/:id/edit',key: 'purchase-wages-edit',label: 'تعديل مشتريات أجور',icon: null,component: PurchaseWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_wages.edit',},
+  // // مرتجع مشتريات المصاغ
+  // {path: '/purchase-return-jewelry',key: 'purchase-return-jewelry',label: 'قائمة مرتجع مصاغ',icon: <RollbackOutlined />,component: PurchaseReturnJewelryReport,showInMenu: true,public: false,withLayout: false,permission: 'purchase_return_jewelry.view',},
+  // {path: '/purchase-return-jewelry/new',key: 'purchase-return-jewelry-new',label: 'إضافة مرتجع مصاغ',icon: null,component: PurchaseReturnJewelryForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_return_jewelry.create',},
+  // {path: '/purchase-return-jewelry/:id/edit',key: 'purchase-return-jewelry-edit',label: 'تعديل مرتجع مصاغ',icon: null,component: PurchaseReturnJewelryForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_return_jewelry.edit',},
+  // // مرتجع مشتريات الصافي
+  // {path: '/purchase-return-net',key: 'purchase-return-net',label: 'قائمة مرتجع صافي',icon: <RollbackOutlined />,component: PurchaseReturnNetReport,showInMenu: true,public: false,withLayout: false,permission: 'purchase_return_net.view',},
+  // {path: '/purchase-return-net/new',key: 'purchase-return-net-new',label: 'إضافة مرتجع صافي',icon: null,component: PurchaseReturnNetForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_return_net.create',},
+  // {path: '/purchase-return-net/:id/edit',key: 'purchase-return-net-edit',label: 'تعديل مرتجع صافي',icon: null,component: PurchaseReturnNetForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_return_net.edit',},
+  // // مرتجع مشتريات الأجور
+  // {path: '/purchase-return-wages',key: 'purchase-return-wages',label: 'قائمة مرتجع أجور',icon: <RollbackOutlined />,component: PurchaseReturnWagesReport,showInMenu: true,public: false,withLayout: false,permission: 'purchase_return_wages.view',},
+  // {path: '/purchase-return-wages/new',key: 'purchase-return-wages-new',label: 'إضافة مرتجع أجور',icon: null,component: PurchaseReturnWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_return_wages.create',},
+  // {path: '/purchase-return-wages/:id/edit',key: 'purchase-return-wages-edit',label: 'تعديل مرتجع أجور',icon: null,component: PurchaseReturnWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'purchase_return_wages.edit',},
+
+
+
 ]
 
 

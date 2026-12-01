@@ -419,8 +419,8 @@ export default function ReceiptVoucherForm({ open, onClose, voucher, helpers = {
         }
       >
         {formContent}
-        <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
-          <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSubmit} style={{ background: '#b8860b', borderColor: '#b8860b' }}>
+        <div style={{ marginTop: 16,  }}>
+          <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSubmit} style={{ background: '#b8860b', borderColor: '#b8860b' , width:'200px'}}>
             حفظ
           </Button>
         </div>

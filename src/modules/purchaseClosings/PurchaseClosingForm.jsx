@@ -453,11 +453,13 @@ export default function PurchaseClosingForm({ open, onClose, closing, helpers = 
         extra={
           <Space>
             <Button icon={<ArrowRightOutlined />} onClick={() => navigate('/purchase-closings')}>رجوع</Button>
-            <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSubmit} style={{ background: '#b8860b', borderColor: '#b8860b' }}>حفظ</Button>
           </Space>
         }
       >
         {formContent}
+            <Space>
+           <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={handleSubmit} style={{ background: '#b8860b', borderColor: '#b8860b' , width:'200px'}}>حفظ</Button>
+          </Space>
       </Card>
     </div>
   )

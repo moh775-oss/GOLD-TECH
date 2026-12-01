@@ -139,9 +139,9 @@
   gap: 6px !important;
 }
 
-.main-menu .ant-menu-submenu-arrow {
+/* .main-menu .ant-menu-submenu-arrow {
   display: none !important;
-}
+} */
 
 
 
@@ -559,6 +559,19 @@
 }
 
 
+
+.ant-menu-submenu-popup .ant-menu-submenu-arrow {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform: rotate(180deg) !important;
+  transition: transform 0.2s ease !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-submenu-open > .ant-menu-submenu-title .ant-menu-submenu-arrow {
+  transform: rotate(180deg) !important;
+}
+
 /* تسجيل الخروج */
 .logout-menu-item {
   color: #ff4d4f !important;
@@ -649,4 +662,36 @@
   background: linear-gradient(135deg, #d4a017, #b8860b) !important;
   border-color: #d4a017 !important;
   color: #0B0F1A !important;
+}
+
+
+
+
+/* ===== تمييز الأب المفتوح والابن المفتوح داخل الـ Drawer ===== */
+
+/* 1) الأب المفتوح (المستوى الأول: مثل القوائم / العمليات / التهيئة) */
+.ant-drawer .ant-menu > .ant-menu-submenu-open > .ant-menu-submenu-title {
+  background: linear-gradient(135deg, rgba(212, 160, 23, 0.24), rgba(184, 134, 11, 0.14)) !important;
+  color: #f0c040 !important;
+  border-color: rgba(212, 160, 23, 0.65) !important;
+  border-right: 4px solid #d4a017 !important;
+}
+
+.ant-drawer .ant-menu > .ant-menu-submenu-open > .ant-menu-submenu-title .anticon,
+.ant-drawer .ant-menu > .ant-menu-submenu-open > .ant-menu-submenu-title .ant-menu-submenu-arrow {
+  color: #f0c040 !important;
+}
+
+/* 2) الابن المفتوح داخل الأب المفتوح (المستوى الثاني: مثل المبيعات / المشتريات) */
+.ant-drawer .ant-menu > .ant-menu-submenu-open > .ant-menu-sub .ant-menu-submenu-open > .ant-menu-submenu-title {
+  background: linear-gradient(135deg, rgba(212, 160, 23, 0.36), rgba(184, 134, 11, 0.22)) !important;
+  color: #ffffff !important;
+  border-color: #d4a017 !important;
+  border-right: 4px solid #f0c040 !important;
+  box-shadow: 0 2px 10px rgba(212, 160, 23, 0.2) !important;
+}
+
+.ant-drawer .ant-menu > .ant-menu-submenu-open > .ant-menu-sub .ant-menu-submenu-open > .ant-menu-submenu-title .anticon,
+.ant-drawer .ant-menu > .ant-menu-submenu-open > .ant-menu-sub .ant-menu-submenu-open > .ant-menu-submenu-title .ant-menu-submenu-arrow {
+  color: #f0c040 !important;
 }

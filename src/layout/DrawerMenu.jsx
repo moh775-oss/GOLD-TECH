@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Drawer, Menu, Button } from 'antd'
 import { useLocation, Link } from 'react-router-dom'
 import { CloseOutlined } from '@ant-design/icons'
@@ -11,10 +11,16 @@ export default function DrawerMenu({ open, onClose }) {
   const location = useLocation()
   const { session } = useAuth()
   const { has } = usePermission()
+  const [openKeys, setOpenKeys] = useState([])
 
   useEffect(() => {
     if (open) onClose()
   }, [location.pathname])
+
+  // اختياري: تفريغ القوائم المفتوحة عند إغلاق الـ Drawer لبدء نظيف في المرة القادمة
+  useEffect(() => {
+    if (!open) setOpenKeys([])
+  }, [open])
 
   const canSee = (permission) => !permission || has(permission)
 
@@ -41,6 +47,25 @@ export default function DrawerMenu({ open, onClose }) {
       .filter(Boolean)
 
   const items = buildItems(MENU_GROUPS)
+
+  // مفاتيح المجموعات المستوى الأول فقط (التهيئة، المخزون، العمليات، القوائم، التقارير، الإعدادات...)
+  const rootSubmenuKeys = items.filter((it) => it.children).map((it) => it.key)
+
+  const handleOpenChange = (keys) => {
+    // أحدث مفتاح تم الضغط عليه لفتح مجموعة مستوى أول
+    const latestRootKey = keys.find(
+      (key) => rootSubmenuKeys.includes(key) && !openKeys.includes(key)
+    )
+
+    if (latestRootKey) {
+      // نبقي فقط هذه المجموعة الرئيسية مفتوحة (ونغلق أي مجموعة رئيسية أخرى كانت مفتوحة)
+      const subKeysInsideLatest = keys.filter((k) => !rootSubmenuKeys.includes(k))
+      setOpenKeys([latestRootKey, ...subKeysInsideLatest])
+    } else {
+      // في حال الإغلاق أو فتح مجموعة فرعية داخل قسم مفتوح (مثل "المبيعات" داخل "العمليات")
+      setOpenKeys(keys)
+    }
+  }
 
   return (
     <Drawer
@@ -91,6 +116,8 @@ export default function DrawerMenu({ open, onClose }) {
         theme="dark"
         mode="inline"
         selectedKeys={[location.pathname]}
+        openKeys={openKeys}
+        onOpenChange={handleOpenChange}
         items={items}
         style={{ background: '#0f0f0f', borderInlineEnd: 'none' }}
       />
