@@ -483,6 +483,207 @@ INSERT INTO accounts_template
 
 
 
+INSERT INTO `accounts_template` (
+    `acc_no`,
+    `name`,
+    `father_acc_no`,
+    `account_type`,
+    `account_level`,
+    `final_account`,
+    `account_nature`,
+    `is_active`,
+    `sort_order`
+)
+SELECT
+    `t`.`acc_no`,
+    `t`.`name`,
+    `t`.`father_acc_no`,
+    `t`.`account_type`,
+    `t`.`account_level`,
+    `t`.`final_account`,
+    `t`.`account_nature`,
+    1,
+    `t`.`sort_order`
+FROM (
+    -- تسكير ومبالغ
+    SELECT '1300001' AS `acc_no`, 'تسكير مبالغ' AS `name`, '130' AS `father_acc_no`, 'فرعي' AS `account_type`, 4 AS `account_level`, 'الميزانية العمومية' AS `final_account`, 'debit' AS `account_nature`, 1301 AS `sort_order`
+    UNION ALL SELECT '3410001', 'متدوال بيع وشراء مبالغ', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit', 3411
+
+    -- المشتريات ومرتجعاتها
+    UNION ALL SELECT '3410002', 'مشتريات ذهب مصاغ', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit', 3412
+    UNION ALL SELECT '3410003', 'مشتريات ذهب صافي', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit', 3413
+    UNION ALL SELECT '3410004', 'مشتريات ذهب كسر', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit', 3414
+    UNION ALL SELECT '3410005', 'مرتجع مشتريات ذهب مصاغ', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit', 3415
+    UNION ALL SELECT '3410006', 'مرتجع مشتريات ذهب صافي', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit', 3416
+    UNION ALL SELECT '3410007', 'مرتجع مشتريات ذهب كسر', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit', 3417
+
+    -- المبيعات ومرتجعاتها
+    UNION ALL SELECT '4110001', 'مبيعات ذهب مصاغ', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit', 4111
+    UNION ALL SELECT '4110002', 'مبيعات ذهب صافي', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit', 4112
+    UNION ALL SELECT '4110003', 'مبيعات ذهب كسر', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit', 4113
+    UNION ALL SELECT '4110004', 'مرتجع مبيعات ذهب مصاغ', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit', 4114
+    UNION ALL SELECT '4110005', 'مرتجع مبيعات ذهب صافي', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit', 4115
+    UNION ALL SELECT '4110006', 'مرتجع مبيعات ذهب كسر', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit', 4116
+
+    -- الضرائب والتسوية
+    UNION ALL SELECT '2620001', 'ضريبة القيمة المضافة مبيعات', '262', 'فرعي', 4, 'الميزانية العمومية', 'credit', 2621
+    UNION ALL SELECT '1260001', 'ضريبة القيمة المضافة على المشتريات', '126', 'فرعي', 4, 'الميزانية العمومية', 'debit', 1261
+    UNION ALL SELECT '1260002', 'تسوية ضريبة القيمة المضافة', '126', 'فرعي', 4, 'الميزانية العمومية', 'debit', 1262
+) AS `t`
+WHERE NOT EXISTS (
+    SELECT 1 FROM `accounts_template` `at` WHERE `at`.`acc_no` = `t`.`acc_no`
+);
+
+-- =========================================================
+-- 3) إضافة الحسابات لكل الشركات في جدول accounts
+-- =========================================================
+INSERT INTO `accounts` (
+    `company_id`,
+    `branch_id`,
+    `acc_no`,
+    `name`,
+    `father_acc_no`,
+    `account_type`,
+    `account_level`,
+    `final_account`,
+    `account_nature`,
+    `is_active`,
+    `is_system`,
+    `notes`,
+    `user_id`,
+    `created_at`,
+    `updated_at`
+)
+SELECT
+    `c`.`id`,
+    NULL,
+    `t`.`acc_no`,
+    `t`.`name`,
+    `t`.`father_acc_no`,
+    `t`.`account_type`,
+    `t`.`account_level`,
+    `t`.`final_account`,
+    `t`.`account_nature`,
+    1,
+    1,
+    'حساب نظام الذهب والضرائب',
+    NULL,
+    NOW(),
+    NOW()
+FROM `companies` `c`
+CROSS JOIN (
+    SELECT '1300001' AS `acc_no`, 'تسكير مبالغ' AS `name`, '130' AS `father_acc_no`, 'فرعي' AS `account_type`, 4 AS `account_level`, 'الميزانية العمومية' AS `final_account`, 'debit' AS `account_nature`
+    UNION ALL SELECT '3410001', 'متدوال بيع وشراء مبالغ', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit'
+
+    UNION ALL SELECT '3410002', 'مشتريات ذهب مصاغ', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit'
+    UNION ALL SELECT '3410003', 'مشتريات ذهب صافي', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit'
+    UNION ALL SELECT '3410004', 'مشتريات ذهب كسر', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit'
+    UNION ALL SELECT '3410005', 'مرتجع مشتريات ذهب مصاغ', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit'
+    UNION ALL SELECT '3410006', 'مرتجع مشتريات ذهب صافي', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit'
+    UNION ALL SELECT '3410007', 'مرتجع مشتريات ذهب كسر', '341', 'فرعي', 4, 'الأرباح والخسائر', 'debit'
+
+    UNION ALL SELECT '4110001', 'مبيعات ذهب مصاغ', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit'
+    UNION ALL SELECT '4110002', 'مبيعات ذهب صافي', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit'
+    UNION ALL SELECT '4110003', 'مبيعات ذهب كسر', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit'
+    UNION ALL SELECT '4110004', 'مرتجع مبيعات ذهب مصاغ', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit'
+    UNION ALL SELECT '4110005', 'مرتجع مبيعات ذهب صافي', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit'
+    UNION ALL SELECT '4110006', 'مرتجع مبيعات ذهب كسر', '411', 'فرعي', 4, 'الأرباح والخسائر', 'credit'
+
+    UNION ALL SELECT '2620001', 'ضريبة القيمة المضافة مبيعات', '262', 'فرعي', 4, 'الميزانية العمومية', 'credit'
+    UNION ALL SELECT '1260001', 'ضريبة القيمة المضافة على المشتريات', '126', 'فرعي', 4, 'الميزانية العمومية', 'debit'
+    UNION ALL SELECT '1260002', 'تسوية ضريبة القيمة المضافة', '126', 'فرعي', 4, 'الميزانية العمومية', 'debit'
+) AS `t`
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM `accounts` `a`
+    WHERE `a`.`company_id` = `c`.`id`
+      AND `a`.`acc_no` = `t`.`acc_no`
+);
+
+-- =========================================================
+-- 4) إنشاء جدول company_account_mappings (سجل واحد لكل شركة وأرقام حسابات مباشرة)
+-- =========================================================
+CREATE TABLE IF NOT EXISTS `company_account_mappings` (
+    `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `company_id` BIGINT UNSIGNED NOT NULL,
+
+    -- المبيعات
+    `sale_cash_settlement_acc_no` VARCHAR(50) NULL COMMENT 'تسكير مبيعات مبالغ',
+    `sale_gold_settlement_acc_no` VARCHAR(50) NULL COMMENT 'تسكير مبيعات ذهب',
+    `sale_pure_acc_no` VARCHAR(50) NULL COMMENT 'مبيعات ذهب صافي',
+    `sale_worked_acc_no` VARCHAR(50) NULL COMMENT 'مبيعات ذهب مصاغ',
+    `sale_gold_acc_no` VARCHAR(50) NULL COMMENT 'مبيعات ذهب كسر',
+
+    -- مرتجع المبيعات
+    `sale_return_pure_acc_no` VARCHAR(50) NULL COMMENT 'مرتجع مبيعات صافي',
+    `sale_return_worked_acc_no` VARCHAR(50) NULL COMMENT 'مرتجع مبيعات مصاغ',
+    `sale_return_gold_acc_no` VARCHAR(50) NULL COMMENT 'مرتجع مبيعات كسر',
+
+    -- المشتريات
+    `purchase_cash_settlement_acc_no` VARCHAR(50) NULL COMMENT 'تسكير مشتريات مبالغ',
+    `purchase_gold_settlement_acc_no` VARCHAR(50) NULL COMMENT 'تسكير مشتريات ذهب',
+    `purchase_pure_acc_no` VARCHAR(50) NULL COMMENT 'مشتريات ذهب صافي',
+    `purchase_worked_acc_no` VARCHAR(50) NULL COMMENT 'مشتريات ذهب مصاغ',
+    `purchase_gold_acc_no` VARCHAR(50) NULL COMMENT 'مشتريات ذهب كسر',
+
+    -- مرتجع المشتريات
+    `purchase_return_pure_acc_no` VARCHAR(50) NULL COMMENT 'مرتجع مشتريات صافي',
+    `purchase_return_worked_acc_no` VARCHAR(50) NULL COMMENT 'مرتجع مشتريات مصاغ',
+    `purchase_return_gold_acc_no` VARCHAR(50) NULL COMMENT 'مرتجع مشتريات ذهب كسر',
+
+    `updated_by` BIGINT UNSIGNED NULL,
+    `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_company_id` (`company_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- تعبئة سجل افتراضي لكل شركة بأرقام الحسابات مباشرة
+INSERT INTO `company_account_mappings` (
+    `company_id`,
+    `sale_cash_settlement_acc_no`,
+    `sale_gold_settlement_acc_no`,
+    `sale_pure_acc_no`,
+    `sale_worked_acc_no`,
+    `sale_gold_acc_no`,
+    `sale_return_pure_acc_no`,
+    `sale_return_worked_acc_no`,
+    `sale_return_gold_acc_no`,
+    `purchase_cash_settlement_acc_no`,
+    `purchase_gold_settlement_acc_no`,
+    `purchase_pure_acc_no`,
+    `purchase_worked_acc_no`,
+    `purchase_gold_acc_no`,
+    `purchase_return_pure_acc_no`,
+    `purchase_return_worked_acc_no`,
+    `purchase_return_gold_acc_no`,
+    `created_at`,
+    `updated_at`
+)
+SELECT
+    `c`.`id`,
+    '1300001',
+    '1320001',
+    '4110002',
+    '4110001',
+    '4110003',
+    '4110005',
+    '4110004',
+    '4110006',
+    '1300001',
+    '1320001',
+    '3410003',
+    '3410002',
+    '3410004',
+    '3410006',
+    '3410005',
+    '3410007',
+    NOW(),
+    NOW()
+FROM `companies` `c`
+WHERE NOT EXISTS (
+    SELECT 1 FROM `company_account_mappings` `cam` WHERE `cam`.`company_id` = `c`.`id`
+);
+
 
 
 

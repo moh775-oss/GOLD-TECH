@@ -94,7 +94,7 @@ export default function DrawerMenu({ open, onClose }) {
         }}
       >
         <span style={{ color: '#d4a017', fontWeight: 800, fontSize: 17 }}>
-          {session?.company_name || 'جولد تاك'}
+          {session?.company_name || 'جولدو'}
         </span>
         <Button
           type="text"

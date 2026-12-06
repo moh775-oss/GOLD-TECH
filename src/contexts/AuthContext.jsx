@@ -35,6 +35,13 @@ const mapSettingsToSession = (settings) => {
     default_bank_id:            settings.default_bank_id || null,
     default_cost_center_id:     settings.default_cost_center_id || null,
 
+    // الضرائب وإظهارها
+    tax_enabled:                settings.tax_enabled ?? true,
+    print_show_tax:             settings.print_show_tax ?? true,
+    show_tax_pure_gold:         settings.show_tax_pure_gold ?? true,
+    show_tax_worked_gold:       settings.show_tax_worked_gold ?? true,
+    show_tax_making_wage:       settings.show_tax_making_wage ?? true,
+
     // الإشعارات
     notifications_enabled:      settings.notifications_enabled ?? true,
     notification_sound_enabled: settings.notification_sound_enabled ?? true,

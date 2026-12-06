@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import notify from '../../lib/notify.jsx'
 import '../../styles/auth.css'
-import logo from '../../assets/Logo.png'
+import logo from '../../assets/logo_new.png'
 
 export default function LoginPage() {
   const { checkMobile, login } = useAuth()
@@ -106,7 +106,7 @@ export default function LoginPage() {
         <div className="auth-logo">
           <img src={logo} alt="شعار النظام" className="auth-logo-img" />
         </div>
-        <h1 className="auth-title">جولد تاك</h1>
+        <h1 className="auth-title">جولدو</h1>
         <p className="auth-subtitle">تسجيل الدخول إلى حسابك</p>
 
         <Form

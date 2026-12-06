@@ -35,8 +35,18 @@ export default function App() {
     }
   }, [])
 
+  // ===== إبقاء الأرقام كما يكتبها المستخدم في InputNumber بدون إجبار أصفار عشرية =====
   useEffect(() => {
     const isNumericField = (el) => el?.matches?.('.ant-input-number-input')
+
+    const cleanRawNumberText = (raw) => {
+      if (raw == null) return ''
+      const str = String(raw).trim()
+      if (!str || str === '-') return str
+      const num = Number(str)
+      if (!Number.isFinite(num)) return str
+      return String(num)
+    }
 
     const sanitizeNumeric = (val) => {
       let s = val.replace(/[^0-9.\-]/g, '')
@@ -47,6 +57,16 @@ export default function App() {
         s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '')
       }
       return (hasLeadingMinus ? '-' : '') + s
+    }
+
+    const formatOnBlur = (el) => {
+      if (!isNumericField(el)) return
+      const cleaned = cleanRawNumberText(el.value)
+      if (cleaned !== '' && el.value !== cleaned) {
+        el.value = cleaned
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+      }
     }
 
     const handleBeforeInput = (e) => {
@@ -77,17 +97,43 @@ export default function App() {
       }, 0)
     }
 
+    const handleBlur = (e) => {
+      const el = e.target
+      if (!isNumericField(el)) return
+      setTimeout(() => formatOnBlur(el), 0)
+    }
+
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node.nodeType !== 1) continue
+          const inputs = node.matches?.('.ant-input-number-input')
+            ? [node]
+            : Array.from(node.querySelectorAll?.('.ant-input-number-input') || [])
+          inputs.forEach((inp) => {
+            if (document.activeElement !== inp) {
+              formatOnBlur(inp)
+            }
+          })
+        }
+      }
+    })
+
+    observer.observe(document.body, { childList: true, subtree: true })
+
     document.addEventListener('beforeinput', handleBeforeInput, true)
     document.addEventListener('input', handleInput, true)
     document.addEventListener('focusin', handleFocus, true)
+    document.addEventListener('focusout', handleBlur, true)
 
     return () => {
+      observer.disconnect()
       document.removeEventListener('beforeinput', handleBeforeInput, true)
       document.removeEventListener('input', handleInput, true)
       document.removeEventListener('focusin', handleFocus, true)
+      document.removeEventListener('focusout', handleBlur, true)
     }
   }, [])
-
 
   useEffect(() => {
     const handleSelectOptionClick = (e) => {

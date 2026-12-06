@@ -22,7 +22,8 @@ export default function ChartOfAccounts() {
   const [form] = Form.useForm()
 
   const [allAccounts, setAllAccounts] = useState([])
-  const [treeData, setTreeData] = useState([])
+  const [fullTree, setFullTree] = useState([])        // ✅ الأصل — لا يُعدّل
+  const [treeData, setTreeData] = useState([])        // ✅ المعروض
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [selectedAccount, setSelectedAccount] = useState(null)
@@ -34,6 +35,12 @@ export default function ChartOfAccounts() {
   const addingRef = useRef(false)
   const branchId = session?.branch_id
 
+  // ✅ قفل الحقول الحساسة للحسابات النظامية أو المستوى 4+
+  const isLocked = !!selectedAccount && !isNewMode && (
+    Number(selectedAccount.is_system) === 1 ||
+    Number(selectedAccount.account_level) >= 4
+  )
+
   useEffect(() => { loadAccounts() }, [branchId])
 
   const loadAccounts = async () => {
@@ -41,8 +48,11 @@ export default function ChartOfAccounts() {
     try {
       const treeRes = await api.get('/accounts/tree', { params: { branch_id: branchId } })
       if (treeRes.data.success) {
-        setTreeData(treeRes.data.data || [])
+        const data = treeRes.data.data || []
+        setFullTree(data)
+        setTreeData(data)
         setExpandedKeys([])
+        setSearchText('')          // ✅ صفّر البحث بعد أي تحميل
       }
       const flatRes = await api.get('/accounts', { params: { branch_id: branchId } })
       if (flatRes.data.success) setAllAccounts(flatRes.data.data || [])
@@ -74,13 +84,22 @@ export default function ChartOfAccounts() {
     }).filter(Boolean)
   }
 
+  // ✅ البحث يشتغل من الأصل دايماً — الحذف يرجّع النتائج صح
   const handleSearch = (e) => {
     const v = e.target.value
     setSearchText(v)
-    if (!v) { loadAccounts(); return }
-    const filtered = filterTree(treeData, v)
+
+    if (!v.trim()) {
+      setTreeData(fullTree)
+      setExpandedKeys([])
+      setAutoExpandParent(false)
+      return
+    }
+
+    const filtered = filterTree(fullTree, v)
     setTreeData(filtered)
     setExpandedKeys(getAllKeys(filtered))
+    setAutoExpandParent(true)
   }
 
   const expandAll = () => { setExpandedKeys(getAllKeys(treeData)); setAutoExpandParent(false) }
@@ -125,7 +144,6 @@ export default function ChartOfAccounts() {
       }
 
       addingRef.current = true
-
       setIsNewMode(true)
       setSelectedAccount(null)
       form.resetFields()
@@ -179,7 +197,6 @@ export default function ChartOfAccounts() {
       }
 
       addingRef.current = true
-
       setIsNewMode(true)
       setSelectedAccount(null)
       form.resetFields()
@@ -196,38 +213,37 @@ export default function ChartOfAccounts() {
     }
   }
 
+  // ✅ لا يرسل الحقول المقفلة للحسابات النظامية أو المستوى الرابع
   const handleSave = async () => {
     try {
       const values = await form.validateFields()
       setSaving(true)
+
       const payload = {
         branch_id: branchId,
-        acc_no: values.acc_no,
         name: values.name,
-        father_acc_no: values.father_acc_no || '0',
-        account_nature: values.account_nature === 'credit' ? 'credit' : 'debit',
-        final_account: values.final_account || 'الميزانية العمومية',
         is_active: values.is_active ? 1 : 0,
         notes: values.notes || null,
       }
+
+      if (!isLocked) {
+        payload.acc_no = values.acc_no
+        payload.father_acc_no = values.father_acc_no || '0'
+        payload.account_nature = values.account_nature === 'credit' ? 'credit' : 'debit'
+        payload.final_account = values.final_account || 'الميزانية العمومية'
+      }
+
       const res = isNewMode
         ? await api.post('/accounts', payload)
         : await api.put(`/accounts/${selectedAccount.id}`, payload)
 
       if (res.data.success) {
         notify.success(res.data.message)
-
         addingRef.current = false
-
         setSelectedAccount(null)
         setIsNewMode(false)
         form.resetFields()
-
         await loadAccounts()
-
-        setSelectedAccount(null)
-        setIsNewMode(false)
-        form.resetFields()
       } else {
         notify.error(res.data.message)
       }
@@ -272,6 +288,9 @@ export default function ChartOfAccounts() {
         <Tag color={node.account_nature === 'debit' ? 'red' : 'green'} style={{ fontSize: 10, margin: 0 }}>
           {NATURE_LABEL[node.account_nature] || node.account_nature}
         </Tag>
+        {Number(node.is_system) === 1 && (
+          <Tag color="gold" style={{ fontSize: 10, margin: 0 }}>نظامي</Tag>
+        )}
 
         {(canAddChild || canAddRoot) && (
           <Popconfirm
@@ -329,7 +348,6 @@ export default function ChartOfAccounts() {
                 <Space size={4}>
                   <Tooltip title="توسيع الكل"><Button size="small" icon={<NodeExpandOutlined />} onClick={expandAll} /></Tooltip>
                   <Tooltip title="طي الكل"><Button size="small" icon={<NodeCollapseOutlined />} onClick={collapseAll} /></Tooltip>
-                  
                   <Tooltip title="تحديث"><Button size="small" icon={<ReloadOutlined />} onClick={loadAccounts} /></Tooltip>
                 </Space>
               }
@@ -377,13 +395,14 @@ export default function ChartOfAccounts() {
                   <BankOutlined />
                   <span>{isNewMode ? 'حساب جديد' : selectedAccount ? 'تعديل حساب' : 'تفاصيل الحساب'}</span>
                   {selectedAccount && <Tag color="gold">{selectedAccount.acc_no}</Tag>}
+                  {isLocked && <Tag color="red">مقفول</Tag>}
                 </Space>
               }
               extra={
                 (selectedAccount || isNewMode) && (
                   <Space>
                     <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={saving}>حفظ</Button>
-                    {selectedAccount && !isNewMode && (
+                    {selectedAccount && !isNewMode && Number(selectedAccount.is_system) !== 1 && (
                       <Popconfirm
                         title="تأكيد الحذف"
                         description="هل تريد حذف هذا الحساب؟"
@@ -421,12 +440,13 @@ export default function ChartOfAccounts() {
                           optionFilterProp="label"
                           options={allAccounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
                           allowClear
+                          disabled={isLocked}
                         />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={8}>
                       <Form.Item name="account_nature" label="طبيعة الحساب">
-                        <Select placeholder="اختر الطبيعة">
+                        <Select placeholder="اختر الطبيعة" disabled={isLocked}>
                           <Option value="debit">مدين</Option>
                           <Option value="credit">دائن</Option>
                         </Select>
@@ -434,7 +454,7 @@ export default function ChartOfAccounts() {
                     </Col>
                     <Col xs={24} md={8}>
                       <Form.Item name="final_account" label="الحساب الختامي">
-                        <Select placeholder="اختر الحساب الختامي" allowClear>
+                        <Select placeholder="اختر الحساب الختامي" allowClear disabled={isLocked}>
                           <Option value="الميزانية العمومية">الميزانية العمومية</Option>
                           <Option value="الأرباح والخسائر">الأرباح والخسائر</Option>
                         </Select>

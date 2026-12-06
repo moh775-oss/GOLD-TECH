@@ -2,6 +2,38 @@
 
 .invoice-page-shell {
   padding-bottom: 24px;
+  min-height: 100vh;
+  max-width: 100%;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(184, 134, 11, 0.45) transparent;
+}
+
+.invoice-page-shell::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.invoice-page-shell::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.invoice-page-shell::-webkit-scrollbar-thumb {
+  background: rgba(184, 134, 11, 0.45);
+  border-radius: 10px;
+}
+
+.invoice-page-shell::-webkit-scrollbar-thumb:hover {
+  background: rgba(184, 134, 11, 0.75);
+}
+
+.invoice-page-shell .ant-card,
+.invoice-page-shell .ant-card-body {
+  max-width: 100%;
+}
+
+.premium-invoice-form {
+  max-width: 100%;
 }
 
 .premium-invoice-form .premium-card {
@@ -11,7 +43,17 @@
 }
 
 .premium-invoice-form .ant-form-item {
-  margin-bottom: 8px;
+  margin-bottom: 2px !important;
+}
+
+/* تقليل المسافات بين صفوف حقول الرأس */
+.premium-invoice-form .ant-row {
+  row-gap: 2px !important;
+}
+
+/* تقليل المسافة بين الحقول داخل الكروت */
+.premium-invoice-form .premium-card .ant-form-item {
+  margin-bottom: 2px !important;
 }
 
 /* توحيد عرض التسميات ومحاذاة الحقول بشكل متناسق */
@@ -43,6 +85,38 @@
   max-width: 100% !important;
 }
 
+/* ضبط ارتفاع الحقول في رأس الفاتورة */
+.premium-invoice-form .premium-card .ant-input-number,
+.premium-invoice-form .premium-card .ant-select-selector,
+.premium-invoice-form .premium-card .ant-picker {
+  min-height: 26px !important;
+  height: 26px !important;
+}
+
+/* منع تكرار السكرول الأفقي: السكرول الأفقي في .ant-table-content فقط */
+.gold-items-table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible !important;
+}
+
+.gold-items-table .ant-table-wrapper,
+.gold-items-table .ant-spin-nested-loading,
+.gold-items-table .ant-spin-container,
+.gold-items-table .ant-table,
+.gold-items-table .ant-table-container {
+  max-width: 100%;
+  overflow: visible !important;
+}
+
+.gold-items-table .ant-table-content {
+  width: 100%;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  -webkit-overflow-scrolling: touch;
+}
+
 /* رأس جدول الأصناف الذهبي - خط بولد واضح */
 .gold-items-table .ant-table-thead > tr > th {
   background: linear-gradient(180deg, #e5b82b 0%, #c69214 100%) !important;
@@ -51,18 +125,19 @@
   font-size: 12px !important;
   border-color: #b5830e !important;
   text-align: center !important;
-  padding: 3px 3px !important;
+  padding: 3px 4px !important;
+  white-space: nowrap;
 }
 
 .gold-items-table .ant-table-thead > tr > th::before {
   background-color: rgba(22, 15, 1, 0.28) !important;
 }
 
-
 /* تقليل الفراغات بين صفوف جدول الأصناف */
 .gold-items-table .ant-table-tbody > tr > td {
   padding: 2px 4px !important;
   line-height: 1.2 !important;
+  white-space: nowrap;
 }
 
 /* تقليل ارتفاع حقول الإدخال داخل الصفوف */
@@ -98,48 +173,36 @@
   height: auto !important;
 }
 
-/* سكرول ذهبي رفيع وشفاف لجدول الأصناف */
-.gold-items-table .ant-table-body {
+/* سكرول ذهبي رفيع وشفاف (عمودي وأفقي) داخل الجدول */
+.gold-items-table .ant-table-body,
+.gold-items-table .ant-table-content {
   scrollbar-width: thin;
-  scrollbar-color: rgba(184, 134, 11, 0.55) transparent;
+  scrollbar-color: rgba(184, 134, 11, 0.45) transparent;
 }
-/* Chrome و Edge */
-.gold-items-table .ant-table-body::-webkit-scrollbar {
+
+.gold-items-table .ant-table-body::-webkit-scrollbar,
+.gold-items-table .ant-table-content::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
-.gold-items-table .ant-table-body::-webkit-scrollbar-track {
-  background: transparent;
-}
-.gold-items-table .ant-table-body::-webkit-scrollbar-thumb {
-  background: rgba(184, 134, 11, 0.45);
-  border-radius: 10px;
-}
-.gold-items-table .ant-table-body::-webkit-scrollbar-thumb:hover {
-  background: rgba(184, 134, 11, 0.75);
-}
-/* سكرول أفقي ذهبي */
-.gold-items-table .ant-table-content {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(184, 134, 11, 0.55) transparent;
-}
-.gold-items-table .ant-table-content::-webkit-scrollbar {
-  height: 5px;
-}
+
+.gold-items-table .ant-table-body::-webkit-scrollbar-track,
 .gold-items-table .ant-table-content::-webkit-scrollbar-track {
   background: transparent;
 }
+
+.gold-items-table .ant-table-body::-webkit-scrollbar-thumb,
 .gold-items-table .ant-table-content::-webkit-scrollbar-thumb {
   background: rgba(184, 134, 11, 0.45);
   border-radius: 10px;
 }
-/* عمود الإجماليات الثابت على الشاشات الكبيرة */
-.invoice-totals-sticky-wrap {
-  position: sticky;
-  top: 12px;
-  z-index: 20;
+
+.gold-items-table .ant-table-body::-webkit-scrollbar-thumb:hover,
+.gold-items-table .ant-table-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(184, 134, 11, 0.75);
 }
 
+/* لوحة الإجماليات الكلاسيكية الجانبية */
 .classic-totals-panel {
   background: #fffdf4;
   border: 1px solid #e2c56b;
@@ -211,119 +274,178 @@
   gap: 1px;
 }
 
-/* شريط الحفظ المثبت في الأسفل للشاشات الكبيرة */
-.desktop-sticky-save-bar {
+/* شريط سفلي موحد: زر الحفظ على اليمين والإجماليات على اليسار */
+.invoice-bottom-dock-layout {
+  padding-bottom: 96px;
+}
+
+.invoice-bottom-dock {
   position: fixed;
+  bottom: 0;
   left: 0;
   right: 0;
-  bottom: 0;
-  z-index: 1200;
-  background: rgba(255, 253, 244, 0.96);
-  backdrop-filter: blur(8px);
-  border-top: 2px solid #d4a017;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
-  padding: 8px 20px calc(8px + env(safe-area-inset-bottom));
+  z-index: 95;
   display: flex;
+  flex-direction: row;
   align-items: center;
-
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #fffdf5;
+  border-top: 2px solid #d4af37;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
 }
 
-.mobile-compact-totals {
-  display: none;
+.invoice-dock-action {
+  flex-shrink: 0;
+  order: 1;
 }
 
-.desktop-full-totals {
+.invoice-dock-totals {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1;
+  order: 2;
 }
 
-@media (min-width: 769px) {
-  .invoice-page-shell.has-sticky-totals {
-    padding-bottom: 72px !important;
-  }
+.dock-total-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  min-width: 96px;
+  background: #ffffff;
+  border: 1px solid #ead89b;
+  border-radius: 6px;
 }
 
+.dock-total-pill.is-highlight {
+  background: #fff8dc;
+  border-color: #d4af37;
+}
+
+.dock-total-label {
+  font-size: 11px;
+  color: #666;
+  line-height: 1.2;
+}
+
+.dock-total-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #222;
+  line-height: 1.3;
+}
+
+.dock-total-pill.is-large .dock-total-value {
+  font-size: 15px;
+  font-weight: 900;
+  color: #9a6b00;
+}
+
+.dock-total-net {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 14px;
+  min-width: 130px;
+  background: linear-gradient(135deg, #c99714, #9e7206);
+  color: #fff;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dock-total-net-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 900;
+  margin-top: 2px;
+}
+
+.invoice-dock-save-btn {
+  background: #b8860b !important;
+  border-color: #b8860b !important;
+  font-weight: 800;
+  min-width: 170px;
+  height: 42px;
+}
+
+.invoice-dock-save-btn:hover {
+  background: #9c7007 !important;
+  border-color: #9c7007 !important;
+}
+
+/* الشاشات الصغيرة والموبايل: إظهار الجدول كاملاً بسكرول أفقي واحد وبدون سكرول مزدوج */
 @media (max-width: 768px) {
-  .invoice-page-shell.has-sticky-totals {
-    padding-bottom: 136px !important;
+  .invoice-page-shell,
+  .invoice-bottom-dock-layout {
+    height: auto !important;
+    min-height: 100vh;
+    padding-bottom: 195px;
+    overflow-x: hidden;
   }
 
-  .desktop-full-totals,
-  .desktop-sticky-save-bar {
-    display: none;
+  .premium-invoice-form .ant-form-item-label {
+    flex: 0 0 82px !important;
+    max-width: 82px !important;
   }
 
-  .mobile-compact-totals {
+  .gold-items-table {
     display: block;
+    width: 100% !important;
+    min-height: 150px;
+    overflow: visible !important;
   }
 
-  .invoice-totals-sticky-wrap {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: auto;
-    z-index: 1500;
-    padding: 5px 8px calc(6px + env(safe-area-inset-bottom));
-    background: rgba(255, 253, 244, 0.98);
-    backdrop-filter: blur(8px);
-    border-top: 2px solid #d4a017;
-    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.24);
+  .gold-items-table .ant-table-content {
+    display: block !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
   }
 
-  .mobile-totals-grid {
+  .gold-items-table .ant-table table {
+    width: 100% !important;
+    min-width: 760px !important;
+  }
+
+  .invoice-bottom-dock {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .invoice-dock-totals {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
+    grid-template-columns: repeat(3, 1fr);
+    justify-content: stretch;
+    gap: 6px;
   }
 
-  .mobile-total-cell {
-    background: #fff8de;
-    border: 1px solid #ead07a;
-    border-radius: 6px;
-    padding: 3px 4px;
-    text-align: center;
+  .dock-total-pill {
+    min-width: 0;
+    padding: 4px 6px;
   }
 
-  .mobile-total-cell.is-gold {
-    background: #ffe999;
-    border-color: #d4a017;
-  }
-
-  .mobile-total-cell-label {
-    display: block;
-    font-size: 9.5px;
-    color: #6b5618;
-    font-weight: 600;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .mobile-total-cell-val {
-    display: block;
-    font-size: 11px;
-    font-weight: 800;
-    color: #1a1a1a;
-    line-height: 1.3;
-    margin-top: 1px;
-  }
-
-  .mobile-total-footer {
-    margin-top: 4px;
-    padding: 5px 10px;
-    border-radius: 7px;
-    background: linear-gradient(135deg, #d4a017, #b8860b);
-    color: #fff;
-    font-size: 12.5px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
+  .dock-total-net {
+    grid-column: span 3;
+    flex-direction: row;
     justify-content: space-between;
+    padding: 6px 12px;
   }
 
-  .mobile-save-under-net {
-    margin-top: 5px;
+  .invoice-dock-save-btn {
     width: 100%;
+    height: 36px;
   }
 }

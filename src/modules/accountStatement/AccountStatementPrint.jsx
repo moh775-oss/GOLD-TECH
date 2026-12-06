@@ -175,12 +175,12 @@ export default function AccountStatementPrint({ open, onClose, payload }) {
               <th class="th-sub">مدين</th>
               <th class="th-sub">دائن</th>
               <th class="th-sub">الرصيد</th>
-              <th class="th-sub">حالة الرصيد</th>
+              <th class="th-sub">الحالة</th>
               <th class="th-sub">العملة</th>
               <th class="th-sub">مدين</th>
               <th class="th-sub">دائن</th>
               <th class="th-sub">الرصيد</th>
-              <th class="th-sub">حالة الرصيد</th>
+              <th class="th-sub">الحالة</th>
             </tr>
           </thead>
           <tbody>

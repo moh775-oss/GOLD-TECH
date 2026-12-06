@@ -11,7 +11,7 @@ import { MENU_GROUPS } from '../config/menu'
 import DrawerMenu from './DrawerMenu'
 import SearchModal from './SearchModal'
 import NotificationsDropdown from './NotificationsDropdown' // ✅ استيراد مكون الإشعارات
-import logo from '../assets/Logo.png'
+import logo from '../assets/logo_new.png'
 import '../styles/nav.css'
 import '../styles/SearchModal.css'
 
@@ -26,7 +26,7 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 1000)
   const [openKeys, setOpenKeys] = useState([])
-  
+
   // ✅ حالة وهمية للإشعارات (مبدئياً صفر) - يمكنك جلبها من السيرفر لاحقاً
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifications, setNotifications] = useState([])
@@ -133,15 +133,15 @@ export default function Navbar() {
             <div className="icons-section">
               <div className="icons-container" style={{ display: 'flex', alignItems: 'center' }}>
                 <NotificationsDropdown count={unreadCount} items={notifications} />
-                
+
                 <Tooltip title="بحث (Ctrl+K)">
                   <button className="icon-btn search-btn" onClick={() => setSearchOpen(true)}>
                     <SearchOutlined />
                   </button>
                 </Tooltip>
 
-                
-                
+
+
 
                 {/* أيقونة المستخدم */}
                 <Dropdown menu={accountMenu} placement="bottomLeft" trigger={['click']}>
@@ -165,7 +165,7 @@ export default function Navbar() {
               />
 
               <Link to="/" className="mobile-brand">
-                <span className="mobile-company-name">جولد تاك</span>
+                <span className="mobile-company-name">جولدو</span>
               </Link>
 
               <div className="mobile-icons" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>

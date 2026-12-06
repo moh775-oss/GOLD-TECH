@@ -32,6 +32,7 @@ import ReceiptVoucherForm from '../modules/vouchers/receipt/ReceiptVoucherFormMo
 import AccountStatementPage from '../modules/accountStatement/AccountStatementPage'
 import GoldOpeningBalancesPage from '../modules/goldOpeningBalances/GoldOpeningBalancesPage'
 import CompanySettingsPage from '../modules/settings/CompanySettingsPage'
+import CompanyAccountMappingsPage from '../modules/settings/CompanyAccountMappingsPage'
 
 
 
@@ -49,6 +50,7 @@ import SalesJewelryForm from '../modules/salesInvoices/SalesJewelryForm'
 import SalesNetReport from '../modules/salesInvoices/SalesNetReport'
 import SalesNetForm from '../modules/salesInvoices/SalesNetForm'
 
+import SalesGoldForm from '../modules/salesInvoices/SalesGoldForm'
 
 // // مبيعات الأجور
 // import SalesWagesReport from '../modules/salesInvoices/SalesWagesReport'
@@ -124,7 +126,7 @@ export const ROUTES = [
   
   // الإعدادات
   { path: '/settings', key: 'settings', label: 'الإعدادات', icon: <SettingOutlined />, component: CompanySettingsPage, showInMenu: true, public: false, withLayout: false, permission: 'settings.manage', },
-  
+  {path: '/company-account-mappings',key: 'company-account-mappings',label: 'الحسابات الوسيطة',icon: <BookOutlined />,component: CompanyAccountMappingsPage,showInMenu: true,public: false,withLayout: false,permission: 'accounts.view',},
   // المستخدمون والأدوار
   { path: '/users', key: 'users', label: 'المستخدمون', icon: <UserOutlined />, component: UsersPage, showInMenu: true, public: false, withLayout: false, permission: 'users.view' },
   { path: '/permissions', key: 'permissions', label: 'صلاحيات المستخدمين', icon: <SafetyOutlined />, component: UsersPermissionsPage, showInMenu: true, public: false, withLayout: false, permission: 'roles.view' },
@@ -184,6 +186,8 @@ export const ROUTES = [
   {path: '/sales-net',key: 'sales-net',label: 'قائمة مبيعات صافي',icon: <DollarOutlined />,component: SalesNetReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_net.view',},
   {path: '/sales-net/new',key: 'sales-net-new',label: 'إضافة مبيعات صافي',icon: null,component: SalesNetForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.create',},
   {path: '/sales-net/:id/edit',key: 'sales-net-edit',label: 'تعديل مبيعات صافي',icon: null,component: SalesNetForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.edit',},
+  
+  {path: '/sales-gold/new',key: 'sales-gold-new',label: 'إضافة مبيعات ذهب`',icon: null,component: SalesGoldForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_gold.create',},
   
   
   // // مبيعات الأجور

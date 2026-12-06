@@ -45,7 +45,7 @@ export const MENU_GROUPS = [
       { key: '/stock-movements',  label: 'حركات المخزون',     icon: <ShoppingCartOutlined />, permission: 'stock_movements.view' },
     ],
   },
-  {
+  { 
     key: 'operations',
     label: 'العمليات',
     icon: <PlusOutlined />,
@@ -55,8 +55,10 @@ export const MENU_GROUPS = [
         label: 'المبيعات',
         icon: <GoldOutlined />,
         items: [
-          { key: '/sales-jewelry/new',        label: 'إضافة مبيعات مصاغ',     icon: <PlusOutlined />,     permission: 'sales_jewelry.create' },
+                    { key: '/sales-gold/new',           label: 'إضافة مبيعات ذهب',     icon: <PlusOutlined />,     permission: 'sales_net.create' },
           { key: '/sales-net/new',            label: 'إضافة مبيعات صافي',     icon: <PlusOutlined />,     permission: 'sales_net.create' },
+
+          { key: '/sales-jewelry/new',        label: 'إضافة مبيعات مصاغ',     icon: <PlusOutlined />,     permission: 'sales_jewelry.create' },
           { key: '/sales-wages/new',          label: 'إضافة مبيعات أجور',     icon: <PlusOutlined />,     permission: 'sales_wages.create' },
           { key: '/sales-closings/new',       label: 'إضافة تسكير مبيعات',   icon: <PlusOutlined />,     permission: 'sales_closing.create' },
           { key: '/sales-return-jewelry/new', label: 'إضافة مرتجع مصاغ',     icon: <RollbackOutlined />, permission: 'sales_return_jewelry.create' },
@@ -144,6 +146,7 @@ export const MENU_GROUPS = [
     items: [
       { key: '/settings',     label: 'الإعدادات',     icon: <SettingOutlined />, permission: 'settings.manage' },
       { key: '/company-info', label: 'بيانات الشركة', icon: <BankOutlined />,    permission: 'company_info.manage' },
+        { key: '/company-account-mappings',  label: 'الحسابات الوسيطة',   icon: <BookOutlined />,     permission: 'accounts.view' },
       { key: '/audit-logs',   label: 'سجل التدقيق',   icon: <FileTextOutlined />,permission: null },
     ],
   },

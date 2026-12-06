@@ -319,12 +319,7 @@ export default function ReceiptVoucherForm({ open, onClose, voucher, helpers = {
             </Row>
 
             <div className="voucher-cards">
-              <div className={`voucher-card ${hasCash ? '' : 'disabled'}`}>
-                <div className="card-title"><DollarOutlined /> الريال</div>
-                <Form.Item name="cash_amount" label="المبلغ">
-                  <InputNumber min={0} step={0.01} style={{ width: '100%' }} disabled={!hasCash} placeholder="0.00" />
-                </Form.Item>
-              </div>
+              
               <div className={`voucher-card ${hasGold ? '' : 'disabled'}`}>
                 <div className="card-title"><GoldOutlined /> الذهب</div>
                 <Row gutter={8}>
@@ -344,6 +339,12 @@ export default function ReceiptVoucherForm({ open, onClose, voucher, helpers = {
                     </Form.Item>
                   </Col>
                 </Row>
+              </div>
+              <div className={`voucher-card ${hasCash ? '' : 'disabled'}`}>
+                <div className="card-title"><DollarOutlined /> الريال</div>
+                <Form.Item name="cash_amount" label="المبلغ">
+                  <InputNumber min={0} step={0.01} style={{ width: '100%' }} disabled={!hasCash} placeholder="0.00" />
+                </Form.Item>
               </div>
             </div>
           </div>

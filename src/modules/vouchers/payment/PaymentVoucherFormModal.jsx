@@ -41,6 +41,7 @@ export default function PaymentVoucherForm({ open, onClose, voucher, helpers = {
   const [localKarats, setLocalKarats] = useState(helpers.karats || [])
   const [localCostCenters, setLocalCostCenters] = useState(helpers.costCenters || [])
 
+
   useEffect(() => {
     paymentVouchersApi.options().then(res => {
       if (res.data?.success) {
@@ -318,12 +319,7 @@ export default function PaymentVoucherForm({ open, onClose, voucher, helpers = {
             </Row>
 
             <div className="voucher-cards">
-              <div className={`voucher-card ${hasCash ? '' : 'disabled'}`}>
-                <div className="card-title"><DollarOutlined /> الريال</div>
-                <Form.Item name="cash_amount" label="المبلغ">
-                  <InputNumber min={0} step={0.01} style={{ width: '100%' }} disabled={!hasCash} placeholder="0.00" />
-                </Form.Item>
-              </div>
+              
               <div className={`voucher-card ${hasGold ? '' : 'disabled'}`}>
                 <div className="card-title"><GoldOutlined /> الذهب</div>
                 <Row gutter={8}>
@@ -343,6 +339,12 @@ export default function PaymentVoucherForm({ open, onClose, voucher, helpers = {
                     </Form.Item>
                   </Col>
                 </Row>
+              </div>
+              <div className={`voucher-card ${hasCash ? '' : 'disabled'}`}>
+                <div className="card-title"><DollarOutlined /> الريال</div>
+                <Form.Item name="cash_amount" label="المبلغ">
+                  <InputNumber min={0} step={0.01} style={{ width: '100%' }} disabled={!hasCash} placeholder="0.00" />
+                </Form.Item>
               </div>
             </div>
           </div>

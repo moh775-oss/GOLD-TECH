@@ -11,7 +11,7 @@ export default function ItemPrintModal({ open, onClose, data }) {
   const [showName, setShowName] = useState(true)
   const [showPrice, setShowPrice] = useState(true)
   const [showUnit, setShowUnit] = useState(true)
-  const [companyName, setCompanyName] = useState('جولد تاك')
+  const [companyName, setCompanyName] = useState('جولدو')
 
   const handlePrint = () => {
     if (!data.barcode) return
