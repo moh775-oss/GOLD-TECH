@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import {
     Card,
     Tabs,
@@ -84,32 +84,8 @@ export default function CompanyAccountMappingsPage() {
         }
     }
 
-    const accountOptions = useMemo(
-        () =>
-            (accounts || []).map((a) => ({
-                value: a.acc_no,
-                label: `${a.acc_no} - ${a.name}`,
-            })),
-        [accounts]
-    )
-
-    const filterAccountOption = useCallback((input, option) => {
-        const search = (input || '').trim().toLowerCase()
-        if (!search) return true
-        return String(option?.label || '').toLowerCase().includes(search)
-    }, [])
-
-    const renderAccountSelect = () => (
-        <Select
-            showSearch
-            optionFilterProp="label"
-            options={accountOptions}
-
-        />
-    )
-
     // =========================================================
-    // تبويب المبيعات (كل حقل منفصل)
+    // تبويب المبيعات
     // =========================================================
     const salesTabContent = (
         <div>
@@ -118,43 +94,83 @@ export default function CompanyAccountMappingsPage() {
             </Divider>
             <Row gutter={[12, 8]}>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="sale_cash_settlement_acc_no" label="تسكير مبيعات مبالغ" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="sale_cash_settlement_acc_no" label="تسكير مبيعات مبالغ" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="sale_gold_settlement_acc_no" label="تسكير مبيعات ذهب" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="sale_gold_settlement_acc_no" label="تسكير مبيعات ذهب" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="sale_pure_acc_no" label="مبيعات ذهب صافي" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="sale_pure_acc_no" label="مبيعات ذهب صافي" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="sale_worked_acc_no" label="مبيعات ذهب مصاغ" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="sale_worked_acc_no" label="مبيعات ذهب مصاغ" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="sale_gold_acc_no" label="مبيعات ذهب كسر" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="sale_gold_acc_no" label="مبيعات ذهب كسر" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="sale_return_pure_acc_no" label="مرتجع مبيعات صافي" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="sale_return_pure_acc_no" label="مرتجع مبيعات صافي" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="sale_return_worked_acc_no" label="مرتجع مبيعات مصاغ" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="sale_return_worked_acc_no" label="مرتجع مبيعات مصاغ" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="sale_return_gold_acc_no" label="مرتجع مبيعات كسر" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="sale_return_gold_acc_no" label="مرتجع مبيعات كسر" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
             </Row>
@@ -162,7 +178,7 @@ export default function CompanyAccountMappingsPage() {
     )
 
     // =========================================================
-    // تبويب المشتريات (كل حقل منفصل)
+    // تبويب المشتريات
     // =========================================================
     const purchasesTabContent = (
         <div>
@@ -171,43 +187,83 @@ export default function CompanyAccountMappingsPage() {
             </Divider>
             <Row gutter={[12, 8]}>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="purchase_cash_settlement_acc_no" label="تسكير مشتريات مبالغ" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="purchase_cash_settlement_acc_no" label="تسكير مشتريات مبالغ" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="purchase_gold_settlement_acc_no" label="تسكير مشتريات ذهب" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="purchase_gold_settlement_acc_no" label="تسكير مشتريات ذهب" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="purchase_pure_acc_no" label="مشتريات ذهب صافي" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="purchase_pure_acc_no" label="مشتريات ذهب صافي" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="purchase_worked_acc_no" label="مشتريات ذهب مصاغ" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="purchase_worked_acc_no" label="مشتريات ذهب مصاغ" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="purchase_gold_acc_no" label="مشتريات ذهب كسر" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="purchase_gold_acc_no" label="مشتريات ذهب كسر" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="purchase_return_pure_acc_no" label="مرتجع مشتريات صافي" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="purchase_return_pure_acc_no" label="مرتجع مشتريات صافي" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="purchase_return_worked_acc_no" label="مرتجع مشتريات مصاغ" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="purchase_return_worked_acc_no" label="مرتجع مشتريات مصاغ" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="purchase_return_gold_acc_no" label="مرتجع مشتريات كسر" rules={[{ required: true, message: 'مطلوب' }]}>
-                        {renderAccountSelect()}
+                    <Form.Item name="purchase_return_gold_acc_no" label="مرتجع مشتريات كسر" rules={[{ required: true, message: 'مطلوب' }]} style={{ marginBottom: 10 }}>
+                        <Select
+                            showSearch
+                            optionFilterProp="label"
+                            placeholder="اختر الحساب"
+                            options={accounts.map((a) => ({ value: a.acc_no, label: `${a.acc_no} - ${a.name}` }))}
+                        />
                     </Form.Item>
                 </Col>
             </Row>
@@ -227,6 +283,7 @@ export default function CompanyAccountMappingsPage() {
                 </span>
             ),
             children: salesTabContent,
+            forceRender: true,
         },
         {
             key: 'purchases',
@@ -237,6 +294,7 @@ export default function CompanyAccountMappingsPage() {
                 </span>
             ),
             children: purchasesTabContent,
+            forceRender: true,
         },
     ]
 
