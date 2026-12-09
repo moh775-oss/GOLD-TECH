@@ -24,19 +24,23 @@ const n = (v) => {
   return Number.isFinite(x) ? x : 0
 }
 
+const r2 = (v) => Number(n(v).toFixed(2))
+const r3 = (v) => Number(n(v).toFixed(3))
+
 const toIntQty = (v) => {
   const x = Math.floor(n(v))
   return x >= 1 ? x : 1
 }
 
-// عرض الرقم كما هو بدون إجبار أصفار عشرية زائدة
 const cleanNumDisplay = (v) => {
   if (v === null || v === undefined || v === '') return ''
-  const str = String(v).trim()
-  if (!str || str === '-') return str
-  const num = Number(str)
-  if (!Number.isFinite(num)) return str
-  return String(num)
+  const raw = String(v).replace(/,/g, '').trim()
+  if (!raw || raw === '-') return raw
+  const num = Number(raw)
+  if (!Number.isFinite(num)) return raw
+  const parts = String(num).split('.')
+  const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return parts.length > 1 ? `${intPart}.${parts[1]}` : intPart
 }
 
 const freeNumProps = {
@@ -66,7 +70,18 @@ const pickItemPrice = (item) => {
   return null
 }
 
-const pickItemTax = (item) => {
+const isPureItem = (item) =>
+  item?.is_pure_gold === true || item?.gold_type === 'pure' || item?.item_type === 'pure'
+
+const isKarat24 = (karatId, karatPurityMap, karats) => {
+  if (!karatId) return false
+  if (n(karatPurityMap[karatId]) === 24) return true
+  const found = karats.find((k) => String(k.id) === String(karatId))
+  return n(found?.the_value) === 24 || String(found?.name ?? '').includes('24')
+}
+
+const pickItemTax = (item, karatId, karatPurityMap, karats) => {
+  if (isKarat24(karatId, karatPurityMap, karats)) return 0
   const v = n(item?.tax?.rate ?? item?.tax_rate ?? item?.tax_percent)
   return v > 0 ? v : 0
 }
@@ -79,27 +94,31 @@ const extractList = (res) => {
   return []
 }
 
-const makeRow = ({ storeId = null, karatId = null, item = null } = {}) => ({
-  key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-  item_id: item?.id ?? null,
-  original_weight: item ? pickItemWeight(item) : null,
-  karat_id: item?.karat_id ?? karatId ?? null,
-  karat_locked: false,
-  quantity: 1,
-  gram_price: item ? pickItemPrice(item) : null,
-  discount_amount: 0,
-  tax_percent: item ? pickItemTax(item) : 0,
-  line_total: null,
-  is_manual_net: false,
-  store_id: storeId,
-})
+const makeRow = ({ storeId = null, karatId = null, item = null, karatPurityMap = {}, karats = [] } = {}) => {
+  const pure = isPureItem(item)
+  const resolvedKarat = item?.karat_id ?? karatId ?? null
+  return {
+    key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    item_id: item?.id ?? null,
+    gold_type: 'pure',
+    original_weight: item ? pickItemWeight(item) : null,
+    karat_id: resolvedKarat,
+    karat_locked: pure,
+    quantity: 1,
+    gram_price: item ? pickItemPrice(item) : null,
+    discount_amount: 0,
+    tax_percent: item ? pickItemTax(item, resolvedKarat, karatPurityMap, karats) : 0,
+    line_total: null,
+    is_manual_net: false,
+    store_id: item?.store_id ?? storeId,
+  }
+}
 
-const isRowEmpty = (r) =>
+const isRowCompletelyEmpty = (r) =>
   !r.item_id &&
-  (r.original_weight === null || r.original_weight === undefined || n(r.original_weight) <= 0) &&
-  (r.gram_price === null || r.gram_price === undefined || n(r.gram_price) <= 0) &&
-  n(r.discount_amount) <= 0 &&
-  (r.line_total === null || r.line_total === undefined || n(r.line_total) <= 0)
+  (r.original_weight === null || r.original_weight === undefined || String(r.original_weight) === '') &&
+  (r.gram_price === null || r.gram_price === undefined || String(r.gram_price) === '') &&
+  (r.line_total === null || r.line_total === undefined || String(r.line_total) === '')
 
 export default function SalesNetForm() {
   const { session } = useAuth()
@@ -145,13 +164,39 @@ export default function SalesNetForm() {
     return p > 0 ? p : 24
   }, [headerKaratId, karatPurityMap])
 
+  const pureItems = useMemo(
+    () => items.filter((i) => i.gold_type === 'pure' || i.item_type === 'pure'),
+    [items]
+  )
+
+  const resetFormAndTable = (defaults = {}) => {
+    const defStore = defaults.storeId ?? session?.default_pure_store_id ?? session?.default_store_id ?? stores[0]?.id ?? null
+    const defSafe = defaults.safeId ?? session?.default_safe_id ?? safes[0]?.id ?? null
+    const defBank = defaults.bankId ?? session?.default_bank_id ?? banks[0]?.id ?? null
+    const defKarat = defaults.karatId ?? session?.default_karat_id ?? karats[0]?.id ?? null
+    const defCostCenter = defaults.costCenterId ?? session?.default_cost_center_id ?? undefined
+
+    setRowErrors({})
+    form.resetFields()
+    form.setFieldsValue({
+      doc_date: dayjs(),
+      contact_id: session?.default_customer_id ?? undefined,
+      store_id: defStore,
+      safe_id: defSafe,
+      bank_id: defBank,
+      cost_center_id: defCostCenter,
+      payment_method: 'cash',
+      reference_no: undefined,
+      notes: undefined,
+    })
+    setRows([makeRow({ storeId: defStore, karatId: defKarat, karatPurityMap, karats })])
+  }
+
   useEffect(() => {
     costCentersApi.list({ branch_id: session?.branch_id })
       .then((res) => {
         const list = extractList(res)
-        if (list.length > 0) {
-          setCostCenters((prev) => (list.length ? list : prev))
-        }
+        if (list.length > 0) setCostCenters(list)
       })
       .catch(() => {})
   }, [session?.branch_id])
@@ -163,21 +208,22 @@ export default function SalesNetForm() {
       .then((res) => {
         if (!res.data?.success) return
         const d = res.data.data || {}
-        const fItems = d.items || []
+        const fItems = (d.items || []).filter((i) => i.gold_type === 'pure' || i.item_type === 'pure')
         const fKarats = d.karats || []
         const fStores = d.stores || []
         const fSafes = d.safes || []
         const fBanks = d.banks || []
         const fCostCenters = d.cost_centers || d.costCenters || []
 
+        const purityMap = {}
+        fKarats.forEach((k) => { purityMap[k.id] = n(k.the_value ?? k.name) })
+
         setContacts(d.contacts || [])
         setStores(fStores)
         setSafes(fSafes)
         setBanks(fBanks)
         setKarats(fKarats)
-        if (fCostCenters.length > 0) {
-          setCostCenters(fCostCenters)
-        }
+        if (fCostCenters.length > 0) setCostCenters(fCostCenters)
         setItems(fItems)
 
         const defStore = session?.default_pure_store_id ?? session?.default_store_id ?? fStores[0]?.id ?? null
@@ -200,22 +246,26 @@ export default function SalesNetForm() {
           fItems.find((i) => i.id === session?.default_item_id) || fItems[0] || null
 
         if (!initialItem) {
-          setRows([makeRow({ storeId: defStore, karatId: defKarat })])
+          setRows([makeRow({ storeId: defStore, karatId: defKarat, karatPurityMap: purityMap, karats: fKarats })])
           return
         }
 
+        const initialKarat = initialItem.karat_id ?? null
         const seed = makeRow({
           storeId: defStore,
-          karatId: initialItem.karat_id ?? defKarat,
+          karatId: initialKarat,
           item: initialItem,
+          karatPurityMap: purityMap,
+          karats: fKarats,
         })
-        setRows([seed, makeRow({ storeId: defStore, karatId: defKarat })])
+        setRows([seed, makeRow({ storeId: defStore, karatId: defKarat, karatPurityMap: purityMap, karats: fKarats })])
 
-        api.get(`/items/${initialItem.id}/details`, { params: { default_karat_id: defKarat } })
+        api.get(`/items/${initialItem.id}/details`, { params: { default_karat_id: initialKarat ?? defKarat } })
           .then((dres) => {
             if (!dres.data?.success || !dres.data?.data) return
             const detail = dres.data.data
-            const isPure = detail.is_pure_gold === true || detail.gold_type === 'pure'
+            const pure = isPureItem({ ...initialItem, ...detail })
+            const dbKarat = detail.karat_id ?? initialItem.karat_id ?? null
 
             setRows((prev) => {
               if (!prev.length) return prev
@@ -224,11 +274,12 @@ export default function SalesNetForm() {
               if (idx === -1) return prev
               next[idx] = {
                 ...next[idx],
-                original_weight: pickItemWeight(detail),
-                karat_id: isPure ? (detail.karat_id ?? null) : (detail.karat_id ?? defKarat),
-                karat_locked: isPure,
-                gram_price: pickItemPrice(detail),
-                tax_percent: pickItemTax(detail),
+                gold_type: 'pure',
+                original_weight: pickItemWeight(detail) ?? next[idx].original_weight,
+                karat_id: dbKarat,
+                karat_locked: pure,
+                gram_price: pickItemPrice(detail) ?? next[idx].gram_price,
+                tax_percent: pickItemTax(detail, dbKarat, purityMap, fKarats),
                 line_total: null,
                 is_manual_net: false,
               }
@@ -248,14 +299,20 @@ export default function SalesNetForm() {
       .then((res) => {
         if (!res.data?.success || !res.data?.data) return
         const d = res.data.data
+        const fKarats = d.karats || []
+        const purityMap = {}
+        fKarats.forEach((k) => { purityMap[k.id] = n(k.the_value ?? k.name) })
+
         if (d.contacts) setContacts(d.contacts)
         if (d.stores) setStores(d.stores)
         if (d.safes) setSafes(d.safes)
         if (d.banks) setBanks(d.banks)
-        if (d.karats) setKarats(d.karats)
+        if (d.karats) setKarats(fKarats)
         const fCostCenters = d.cost_centers || d.costCenters || []
         if (fCostCenters.length > 0) setCostCenters(fCostCenters)
-        if (d.items) setItems(d.items)
+        if (d.items) {
+          setItems((d.items || []).filter((i) => i.gold_type === 'pure' || i.item_type === 'pure'))
+        }
 
         const inv = d.invoice
         if (!inv) return
@@ -266,24 +323,27 @@ export default function SalesNetForm() {
         })
         const mapped = (inv.details || []).map((det, idx) => {
           const w = n(det.original_weight ?? det.weight)
+          const kId = det.karat_id ?? null
+          const pure = det.gold_type === 'pure' || isKarat24(kId, purityMap, fKarats)
           return {
             key: det.id || `${idx}-${Date.now()}`,
             item_id: det.item_id ?? null,
+            gold_type: 'pure',
             original_weight: w > 0 ? w : null,
-            karat_id: det.karat_id ?? session?.default_karat_id ?? null,
-            karat_locked: false,
+            karat_id: kId,
+            karat_locked: pure,
             quantity: toIntQty(det.quantity),
             gram_price: n(det.gram_price) > 0 ? n(det.gram_price) : null,
             discount_amount: n(det.discount_amount),
-            tax_percent: n(det.tax_percent ?? det.tax_rate),
-            line_total: det.line_total !== undefined ? n(det.line_total) : null,
+            tax_percent: isKarat24(kId, purityMap, fKarats) ? 0 : n(det.tax_rate ?? det.tax_percent),
+            line_total: det.net_amount ?? det.price_with_tax ?? det.line_total ?? null,
             is_manual_net: false,
             store_id: det.store_id ?? inv.store_id ?? null,
           }
         })
         setRows(mapped.length
           ? mapped
-          : [makeRow({ storeId: inv.store_id, karatId: session?.default_karat_id ?? null })])
+          : [makeRow({ storeId: inv.store_id, karatId: session?.default_karat_id ?? null, karatPurityMap: purityMap, karats: fKarats })])
       })
       .catch(() => notify.error('فشل جلب بيانات الفاتورة'))
       .finally(() => setLoading(false))
@@ -304,32 +364,35 @@ export default function SalesNetForm() {
       const weight = n(r.original_weight)
       const qty = toIntQty(r.quantity)
       const gramPrice = r.gram_price !== null && r.gram_price !== undefined ? n(r.gram_price) : 0
-      const taxPct = n(r.tax_percent)
+      const taxPct = isKarat24(r.karat_id, karatPurityMap, karats) ? 0 : n(r.tax_percent)
       const taxFactor = 1 + taxPct / 100
 
-      const baseAmount = Number((weight * gramPrice).toFixed(2))
-      let discAmt = n(r.discount_amount)
-      let beforeTax = 0, taxAmount = 0, netLineTotal = 0
+      const baseAmount = r2(weight * gramPrice)
+      let discAmt = r2(r.discount_amount)
+      let beforeTax = 0
+      let taxAmount = 0
+      let netLineTotal = 0
 
       if (r.is_manual_net && r.line_total !== null && r.line_total !== undefined && n(r.line_total) > 0) {
-        netLineTotal = Number(Math.max(0, n(r.line_total)).toFixed(2))
-        beforeTax = taxPct > 0 ? Number((netLineTotal / taxFactor).toFixed(2)) : netLineTotal
-        taxAmount = Number((netLineTotal - beforeTax).toFixed(2))
-        discAmt = Math.max(0, Number((baseAmount - beforeTax).toFixed(2)))
+        netLineTotal = r2(Math.max(0, n(r.line_total)))
+        beforeTax = taxPct > 0 ? r2(netLineTotal / taxFactor) : netLineTotal
+        taxAmount = r2(netLineTotal - beforeTax)
+        discAmt = r2(Math.max(0, baseAmount - beforeTax))
       } else {
-        beforeTax = Math.max(0, Number((baseAmount - discAmt).toFixed(2)))
-        taxAmount = Number(((beforeTax * taxPct) / 100).toFixed(2))
-        netLineTotal = Number((beforeTax + taxAmount).toFixed(2))
+        beforeTax = r2(Math.max(0, baseAmount - discAmt))
+        taxAmount = r2((beforeTax * taxPct) / 100)
+        netLineTotal = r2(beforeTax + taxAmount)
       }
 
       const purity = r.karat_id ? (karatPurityMap[r.karat_id] ?? defaultKaratPurity) : defaultKaratPurity
       const calibratedWeight = purity > 0 && defaultKaratPurity > 0
-        ? Number(((weight * purity) / defaultKaratPurity).toFixed(3))
-        : Number(weight.toFixed(3))
+        ? r3((weight * purity) / defaultKaratPurity)
+        : r3(weight)
 
       return {
         ...r,
         quantity: qty,
+        tax_percent: taxPct,
         discount_amount: discAmt,
         beforeTax,
         taxAmount,
@@ -337,21 +400,29 @@ export default function SalesNetForm() {
         calibratedWeight,
       }
     })
-  }, [rows, karatPurityMap, defaultKaratPurity])
+  }, [rows, karatPurityMap, karats, defaultKaratPurity])
 
   const summary = useMemo(() => {
-    const grossSales = Number(
-      computedRows.reduce((s, r) => s + n(r.original_weight) * n(r.gram_price), 0).toFixed(2)
+    const grossSales = r2(
+      computedRows.reduce((s, r) => s + n(r.original_weight) * n(r.gram_price), 0)
     )
-    const linesDisc = Number(computedRows.reduce((s, r) => s + r.discount_amount, 0).toFixed(2))
-    const totalDiscountValue = linesDisc
-    const afterDiscount = Math.max(0, Number((grossSales - totalDiscountValue).toFixed(2)))
-    const beforeTax = afterDiscount
-    const totalVat = Number(computedRows.reduce((s, r) => s + r.taxAmount, 0).toFixed(2))
-    const netTotal = Number((beforeTax + totalVat).toFixed(2))
-    const grossWeight = Number(computedRows.reduce((s, r) => s + n(r.original_weight), 0).toFixed(3))
-    const calibratedWeight = Number(computedRows.reduce((s, r) => s + n(r.calibratedWeight), 0).toFixed(3))
-    return { grossSales, totalDiscountValue, afterDiscount, beforeTax, totalVat, netTotal, grossWeight, calibratedWeight }
+    const totalDiscountValue = r2(computedRows.reduce((s, r) => s + r.discount_amount, 0))
+    const beforeTax = r2(computedRows.reduce((s, r) => s + r.beforeTax, 0))
+    const totalVat = r2(computedRows.reduce((s, r) => s + r.taxAmount, 0))
+    const netTotal = r2(beforeTax + totalVat)
+    const grossWeight = r3(computedRows.reduce((s, r) => s + n(r.original_weight), 0))
+    const totalQty = computedRows.reduce((s, r) => s + toIntQty(r.quantity), 0)
+    const calibratedWeight = r3(computedRows.reduce((s, r) => s + n(r.calibratedWeight), 0))
+    return {
+      grossSales,
+      totalDiscountValue,
+      beforeTax,
+      totalVat,
+      netTotal,
+      grossWeight,
+      totalQty,
+      calibratedWeight,
+    }
   }, [computedRows])
 
   const clearRowFieldError = (key, field) => {
@@ -374,6 +445,9 @@ export default function SalesNetForm() {
     setRows((prev) => prev.map((r) => {
       if (r.key !== key) return r
       const next = { ...r, ...patch }
+      if ('karat_id' in patch && isKarat24(patch.karat_id, karatPurityMap, karats)) {
+        next.tax_percent = 0
+      }
       if ('quantity' in patch) {
         next.quantity = toIntQty(patch.quantity)
       }
@@ -382,7 +456,7 @@ export default function SalesNetForm() {
       }
       if ('original_weight' in patch && r.is_manual_net && r.line_total !== null && r.line_total !== undefined) {
         const w = n(patch.original_weight)
-        const taxPct = n(r.tax_percent)
+        const taxPct = n(next.tax_percent)
         const taxFactor = 1 + taxPct / 100
         const beforeTax = taxPct > 0 ? n(r.line_total) / taxFactor : n(r.line_total)
         if (w > 0) {
@@ -405,15 +479,13 @@ export default function SalesNetForm() {
     const val = n(v)
     setRows((prev) => prev.map((r) => {
       if (r.key !== key) return r
-      const taxPct = n(r.tax_percent)
+      const taxPct = isKarat24(r.karat_id, karatPurityMap, karats) ? 0 : n(r.tax_percent)
       const taxFactor = 1 + taxPct / 100
-      const beforeTax = taxPct > 0 ? Number((val / taxFactor).toFixed(2)) : val
+      const beforeTax = taxPct > 0 ? r2(val / taxFactor) : r2(val)
       const weight = n(r.original_weight)
-      const nextGramPrice = weight > 0
-        ? Number((beforeTax / weight).toFixed(4))
-        : r.gram_price
-      const baseAmt = Number((weight * n(nextGramPrice)).toFixed(2))
-      const newDisc = Math.max(0, Number((baseAmt - beforeTax).toFixed(2)))
+      const nextGramPrice = weight > 0 ? Number((beforeTax / weight).toFixed(4)) : r.gram_price
+      const baseAmt = r2(weight * n(nextGramPrice))
+      const newDisc = r2(Math.max(0, baseAmt - beforeTax))
       return {
         ...r,
         is_manual_net: true,
@@ -426,6 +498,7 @@ export default function SalesNetForm() {
 
   const applyItemDataToRow = (key, found) => {
     clearRowFieldError(key, 'item_id')
+    clearRowFieldError(key, 'original_weight')
     clearRowFieldError(key, 'gram_price')
     clearRowFieldError(key, 'netRowTotal')
     setRows((prev) => {
@@ -435,34 +508,42 @@ export default function SalesNetForm() {
 
       if (!found) {
         next[idx] = {
-          ...next[idx], item_id: null, karat_locked: false,
-          gram_price: null, tax_percent: 0, line_total: null, is_manual_net: false,
+          ...next[idx],
+          item_id: null,
+          gold_type: 'pure',
+          karat_locked: false,
+          original_weight: null,
+          gram_price: null,
+          tax_percent: 0,
+          line_total: null,
+          is_manual_net: false,
         }
         return next
       }
 
-      const isPure = found.is_pure_gold === true || found.gold_type === 'pure'
-      const targetKarat = isPure
-        ? (found.karat_id ?? null)
-        : (found.karat_id ?? headerKaratId ?? session?.default_karat_id ?? null)
+      const pure = isPureItem(found)
+      const dbKarat = found.karat_id ?? null
 
       next[idx] = {
         ...next[idx],
         item_id: found.id,
+        gold_type: 'pure',
         original_weight: pickItemWeight(found),
-        karat_id: targetKarat,
-        karat_locked: isPure,
+        karat_id: dbKarat,
+        karat_locked: pure,
         gram_price: pickItemPrice(found),
-        tax_percent: pickItemTax(found),
+        tax_percent: pickItemTax(found, dbKarat, karatPurityMap, karats),
         line_total: null,
         is_manual_net: false,
       }
 
-      const hasEmptyRow = next.some((r, i) => i > idx && isRowEmpty(r))
-      if (!hasEmptyRow) {
+      const emptyCount = next.filter((r) => isRowCompletelyEmpty(r)).length
+      if (emptyCount === 0) {
         next.push(makeRow({
           storeId: next[idx].store_id ?? headerStoreId,
           karatId: headerKaratId ?? session?.default_karat_id ?? null,
+          karatPurityMap,
+          karats,
         }))
       }
       return next
@@ -471,14 +552,19 @@ export default function SalesNetForm() {
 
   const handleItemSelect = async (key, itemId) => {
     if (!itemId) { applyItemDataToRow(key, null); return }
-    const local = items.find((i) => i.id === itemId) || null
+    const local = pureItems.find((i) => i.id === itemId) || items.find((i) => i.id === itemId) || null
     applyItemDataToRow(key, local)
     try {
       const res = await api.get(`/items/${itemId}/details`, {
-        params: { default_karat_id: headerKaratId },
+        params: { default_karat_id: local?.karat_id ?? headerKaratId },
       })
       if (res.data?.success && res.data?.data) {
-        applyItemDataToRow(key, { ...local, ...res.data.data })
+        const detail = res.data.data
+        applyItemDataToRow(key, {
+          ...local,
+          ...detail,
+          karat_id: detail.karat_id ?? local?.karat_id ?? null,
+        })
       }
     } catch (err) {
       console.error('itemDetails error:', err?.response?.data || err?.message)
@@ -487,43 +573,33 @@ export default function SalesNetForm() {
 
   const validateRowsBeforeSubmit = () => {
     const errorsMap = {}
-    const nonEmptyIndices = []
+    const emptyIndices = []
+    const activeIndices = []
 
     computedRows.forEach((r, idx) => {
-      if (!isRowEmpty(r)) {
-        nonEmptyIndices.push(idx)
+      if (isRowCompletelyEmpty(r)) {
+        emptyIndices.push(idx)
+      } else {
+        activeIndices.push(idx)
       }
     })
 
-    const extraEmptyIndices = []
-    if (computedRows.length > 1) {
-      const lastIdx = computedRows.length - 1
-      computedRows.forEach((r, idx) => {
-        if (isRowEmpty(r) && idx !== lastIdx) {
-          extraEmptyIndices.push(idx)
-        }
+    if (emptyIndices.length > 1) {
+      emptyIndices.slice(1).forEach((idx) => {
+        const r = computedRows[idx]
+        errorsMap[r.key] = { ...(errorsMap[r.key] || {}), item_id: true }
       })
     }
 
-    extraEmptyIndices.forEach((idx) => {
+    activeIndices.forEach((idx) => {
       const r = computedRows[idx]
-      errorsMap[r.key] = { ...(errorsMap[r.key] || {}), item_id: true, extra_empty: true }
-    })
-
-    const rowsToCheck = nonEmptyIndices.length > 0
-      ? nonEmptyIndices.map((idx) => computedRows[idx])
-      : [computedRows[0]]
-
-    rowsToCheck.forEach((r) => {
       const fieldErrs = { ...(errorsMap[r.key] || {}) }
       if (!r.item_id) fieldErrs.item_id = true
+      if (n(r.original_weight) <= 0) fieldErrs.original_weight = true
       if (!Number.isInteger(Number(r.quantity)) || Number(r.quantity) < 1) fieldErrs.quantity = true
-      const hasPrice = r.gram_price !== null && r.gram_price !== undefined && n(r.gram_price) > 0
-      const hasNet = n(r.netRowTotal) > 0
-      if (!hasPrice && !hasNet) {
-        fieldErrs.gram_price = true
-        fieldErrs.netRowTotal = true
-      }
+      if (n(r.gram_price) <= 0) fieldErrs.gram_price = true
+      if (n(r.netRowTotal) <= 0) fieldErrs.netRowTotal = true
+
       if (Object.keys(fieldErrs).length > 0) {
         errorsMap[r.key] = fieldErrs
       }
@@ -531,19 +607,33 @@ export default function SalesNetForm() {
 
     setRowErrors(errorsMap)
 
-    if (extraEmptyIndices.length > 0) {
-      notify.error('يُسمح بصف واحد فارغ فقط في نهاية الجدول، يرجى حذف الصفوف الفارغة الزائدة')
+    if (emptyIndices.length > 1) {
+      notify.error('يُسمح بصف واحد فارغ فقط، يرجى حذف الصفوف الفارغة الزائدة')
+      return null
+    }
+
+    if (activeIndices.length === 0) {
+      const firstRow = computedRows[0]
+      if (firstRow) {
+        setRowErrors({
+          [firstRow.key]: {
+            item_id: true,
+            original_weight: true,
+            gram_price: true,
+            netRowTotal: true,
+          },
+        })
+      }
+      notify.error('يرجى إدخال صنف واحد على الأقل مع الوزن والسعر والصافي')
       return null
     }
 
     if (Object.keys(errorsMap).length > 0) {
-      notify.error('يرجى إكمال الحقول المطلوبة في الأصناف (الصنف، الكمية الصحيحة، والمبالغ)')
+      notify.error('يرجى إكمال الوزن والسعر والصافي وعدم ترك قيم صفر أو حقول ناقصة')
       return null
     }
 
-    return nonEmptyIndices.length > 0
-      ? nonEmptyIndices.map((idx) => computedRows[idx])
-      : []
+    return activeIndices.map((idx) => computedRows[idx])
   }
 
   const triggerPrint = async (savedRow) => {
@@ -560,6 +650,46 @@ export default function SalesNetForm() {
     setPrintOpen(true)
   }
 
+  const showSavedConfirm = (savedRow) => {
+    const confirmInstance = Modal.confirm({
+      centered: true,
+      closable: true,
+      maskClosable: false,
+      icon: <PrinterOutlined style={{ color: '#b8860b' }} />,
+      title: 'تم حفظ الفاتورة بنجاح',
+      content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة الفاتورة؟`,
+      footer: (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+          <Button
+            danger
+            type="primary"
+            onClick={() => confirmInstance.destroy()}
+          >
+            إغلاق
+          </Button>
+          <Button
+            onClick={() => {
+              confirmInstance.destroy()
+              navigate('/sales-net')
+            }}
+          >
+            القائمة
+          </Button>
+          <Button
+            type="primary"
+            style={{ background: '#b8860b', borderColor: '#b8860b' }}
+            onClick={() => {
+              confirmInstance.destroy()
+              triggerPrint(savedRow)
+            }}
+          >
+            طباعة
+          </Button>
+        </div>
+      ),
+    })
+  }
+
   const handleSubmit = async () => {
     let values
     try {
@@ -571,17 +701,12 @@ export default function SalesNetForm() {
 
     const activeRows = validateRowsBeforeSubmit()
     if (!activeRows) return
-    if (activeRows.length === 0) {
-      const firstKey = computedRows[0]?.key
-      if (firstKey) {
-        setRowErrors({ [firstKey]: { item_id: true, gram_price: true, netRowTotal: true } })
-      }
-      notify.error('يجب اختيار صنف واحد على الأقل مع تحديد المبالغ')
-      return
-    }
 
     setSaving(true)
     try {
+      const paidAmount = paymentMethod === 'credit' ? 0 : summary.netTotal
+      const remainingAmount = r2(Math.max(0, summary.netTotal - paidAmount))
+
       const payload = {
         ...values,
         branch_id: values.branch_id || session?.branch_id,
@@ -589,29 +714,39 @@ export default function SalesNetForm() {
         safe_id: isCashPayment ? (values.safe_id ?? null) : (values.safe_id ?? null),
         bank_id: isBankPayment ? (values.bank_id ?? null) : null,
         cost_center_id: values.cost_center_id ?? null,
-        discount_amount: 0,
         doc_date: values.doc_date ? values.doc_date.format('YYYY-MM-DD HH:mm') : dayjs().format('YYYY-MM-DD HH:mm'),
         gold_type: 'pure',
+        price_before_tax: summary.beforeTax,
+        tax_amount: summary.totalVat,
+        discount_amount: summary.totalDiscountValue,
+        price_after_discount: summary.beforeTax,
+        price_with_tax: summary.netTotal,
         total_weight: summary.grossWeight,
+        total_quantity: summary.totalQty,
         total_original_weight: summary.grossWeight,
         total_gross_weight: summary.calibratedWeight,
         total_amount: summary.netTotal,
+        paid_amount: paidAmount,
+        remaining_amount: remainingAmount,
         details: activeRows.map((r) => ({
           store_id: r.store_id ?? values.store_id ?? null,
           item_id: r.item_id ?? null,
           karat_id: r.karat_id ?? null,
           gold_type: 'pure',
           quantity: toIntQty(r.quantity),
-          weight: n(r.original_weight),
-          original_weight: n(r.original_weight),
-          net_weight: n(r.beforeTax),
-          gross_weight: n(r.calibratedWeight),
-          gram_price: n(r.gram_price),
-          discount_amount: n(r.discount_amount),
-          tax_percent: n(r.tax_percent),
-          tax_amount: n(r.taxAmount),
-          line_total: n(r.netRowTotal),
-          notes: '',
+          weight: r3(r.original_weight),
+          original_weight: r3(r.original_weight),
+          stone_weight: 0,
+          net_weight: r3(r.original_weight),
+          gross_weight: r3(r.calibratedWeight),
+          gram_price: Number(n(r.gram_price).toFixed(4)),
+          discount_amount: r2(r.discount_amount),
+          tax_rate: Number(n(r.tax_percent).toFixed(4)),
+          tax_amount: r2(r.taxAmount),
+          price_before_tax: r2(r.beforeTax),
+          price_after_discount: r2(r.beforeTax),
+          price_with_tax: r2(r.netRowTotal),
+          net_amount: r2(r.netRowTotal),
         })),
       }
 
@@ -621,18 +756,14 @@ export default function SalesNetForm() {
 
       if (res.data?.success) {
         const savedRow = res.data.data
-        setRowErrors({})
         notify.success(res.data.message || 'تم الحفظ')
-        Modal.confirm({
-          centered: true,
-          title: 'تم حفظ الفاتورة',
-          content: `رقم المستند (${savedRow?.doc_no || '—'}). طباعة الآن؟`,
-          okText: 'طباعة',
-          cancelText: 'عودة للقائمة',
-          icon: <PrinterOutlined style={{ color: '#b8860b' }} />,
-          onOk: () => triggerPrint(savedRow),
-          onCancel: () => navigate('/sales-net'),
+        resetFormAndTable({
+          storeId: values.store_id,
+          safeId: values.safe_id,
+          bankId: values.bank_id,
+          costCenterId: values.cost_center_id,
         })
+        showSavedConfirm(savedRow)
       } else {
         notify.error(res.data?.message || 'فشل الحفظ')
       }
@@ -657,7 +788,7 @@ export default function SalesNetForm() {
           size="small" allowClear showSearch optionFilterProp="label"
           placeholder="اختر الصنف..." value={val}
           status={rowErrors[r.key]?.item_id ? 'error' : undefined}
-          options={items.map((i) => ({
+          options={pureItems.map((i) => ({
             value: i.id, label: `${i.name}`,
           }))}
           onChange={(v) => handleItemSelect(r.key, v)}
@@ -669,10 +800,11 @@ export default function SalesNetForm() {
       title: 'الوزن', dataIndex: 'original_weight', width: 110,
       render: (val, r) => (
         <InputNumber
-          size="small" min={0} step={0.001} placeholder="—" value={val}
+          size="small" min={0.001} step={0.001} placeholder="—" value={val}
+          status={rowErrors[r.key]?.original_weight ? 'error' : undefined}
           {...freeNumProps}
           onChange={(v) => updateRow(r.key, { original_weight: v !== null && v !== undefined && v !== '' ? n(v) : null })}
-          style={{ width: '100%' }}
+          style={errStyle(r.key, 'original_weight', { width: '100%' })}
         />
       ),
     },
@@ -681,7 +813,7 @@ export default function SalesNetForm() {
       render: (val, r) => (
         <Select
           size="small" allowClear placeholder="—" value={val}
-          disabled={r.karat_locked}
+          disabled={r.karat_locked || r.gold_type === 'pure'}
           options={karats.map((k) => ({ value: k.id, label: k.name }))}
           onChange={(v) => updateRow(r.key, { karat_id: v })}
           style={{ width: '100%', textAlign: 'center' }}
@@ -705,26 +837,15 @@ export default function SalesNetForm() {
       title: 'سعر الجرام', dataIndex: 'gram_price', width: 120,
       render: (val, r) => (
         <InputNumber
-          size="small" min={0} step={0.01} placeholder="—" value={val}
+          size="small" min={0.01} step={0.01} placeholder="—" value={val}
           status={rowErrors[r.key]?.gram_price ? 'error' : undefined}
           {...freeNumProps}
           onChange={(v) => updateRow(r.key, { gram_price: v !== null && v !== undefined && v !== '' ? n(v) : null })}
-          style={{ width: '100%' }}
+          style={errStyle(r.key, 'gram_price', { width: '100%' })}
         />
       ),
     },
     ...(showPureGoldTaxCols ? [
-      // {
-      //   title: 'خصم', dataIndex: 'discount_amount', width: 85,
-      //   render: (val, r) => (
-      //     <InputNumber
-      //       size="small" min={0} step={0.01} value={val}
-      //       {...freeNumProps}
-      //       onChange={(v) => updateRow(r.key, { discount_amount: n(v) })}
-      //       style={{ width: '100%' }}
-      //     />
-      //   ),
-      // },
       {
         title: 'ضريبة%', dataIndex: 'tax_percent', width: 60,
         render: (val) => (
@@ -743,7 +864,7 @@ export default function SalesNetForm() {
       title: 'الصافي', dataIndex: 'netRowTotal', width: 170,
       render: (val, r) => (
         <InputNumber
-          size="small" min={0} step={0.01} value={val}
+          size="small" min={0.01} step={0.01} value={val}
           status={rowErrors[r.key]?.netRowTotal ? 'error' : undefined}
           {...freeNumProps}
           onChange={(v) => handleNetChange(r.key, v)}
@@ -768,21 +889,22 @@ export default function SalesNetForm() {
     },
   ]
 
+  const fmtMoney = (v) =>
+    Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
   const summaryCards = [
-    { label: 'إجمالي المبيعات', value: summary.grossSales.toFixed(2) },
-    // { label: 'الخصم بقيمة', value: summary.totalDiscountValue.toFixed(2) },
-    // { label: 'بعد الخصم', value: summary.afterDiscount.toFixed(2) },
-    { label: 'قبل الضريبة', value: summary.beforeTax.toFixed(2) },
-    { label: 'القيمة المضافة', value: summary.totalVat.toFixed(2) },
-    { label: 'الصافي', value: summary.netTotal.toFixed(2), highlight: true, large: true },
-    { label: 'الوزن القائم', value: summary.grossWeight.toFixed(3), highlight: true },
-    { label: 'الوزن المعاير', value: summary.calibratedWeight.toFixed(3), highlight: true },
+    { label: 'إجمالي المبيعات', value: fmtMoney(summary.grossSales) },
+    { label: 'قبل الضريبة', value: fmtMoney(summary.beforeTax) },
+    { label: 'القيمة المضافة', value: fmtMoney(summary.totalVat) },
+    { label: 'الصافي', value: fmtMoney(summary.netTotal), highlight: true, large: true },
+    { label: 'الوزن القائم', value: fmtMoney(summary.grossWeight), highlight: true },
+    { label: 'الوزن المعاير', value: fmtMoney(summary.calibratedWeight), highlight: true },
   ]
 
   return (
-    <div className="invoice-page-shell invoice-bottom-dock-layout" >
-      <Card 
-       style={{ height: '70vh', }}
+    <div className="invoice-page-shell invoice-bottom-dock-layout">
+      <Card
+        style={{ height: '70vh' }}
         size="small"
         title={
           <span>
@@ -905,7 +1027,6 @@ export default function SalesNetForm() {
                     )}
                   </Col>
 
-                  
                   <Col xs={24} sm={12}>
                     <Form.Item name="notes" label="ملاحظات" style={{ marginBottom: 0 }}>
                       <Input.TextArea rows={1} placeholder="ملاحظات..." />
@@ -946,7 +1067,6 @@ export default function SalesNetForm() {
         </Form>
       </Card>
 
-      {/* في RTL: أول عنصر يكون على اليمين (زر الحفظ) وثاني عنصر يكون على اليسار (الإجماليات) */}
       <div className="invoice-bottom-dock" dir="rtl">
         <div className="invoice-dock-action">
           <Button

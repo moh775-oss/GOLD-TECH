@@ -157,16 +157,16 @@ export function buildSalesColumns({ docName = 'فاتورة مبيعات', showM
       align: 'center',
       render: (v) => renderMoneyWithRiyal(v, '#389e0d', true),
     },
-    {
-      key: 'status',
-      label: 'الحالة',
-      width: 100,
-      align: 'center',
-      render: (v) => {
-        const st = STATUS_MAP[v] || { label: v || '—', color: 'default' }
-        return <Tag color={st.color} style={{ fontWeight: 700 }}>{st.label}</Tag>
-      },
-    }
+    // {
+    //   key: 'status',
+    //   label: 'الحالة',
+    //   width: 100,
+    //   align: 'center',
+    //   render: (v) => {
+    //     const st = STATUS_MAP[v] || { label: v || '—', color: 'default' }
+    //     return <Tag color={st.color} style={{ fontWeight: 700 }}>{st.label}</Tag>
+    //   },
+    // }
   )
 
   return cols

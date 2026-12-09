@@ -11,7 +11,7 @@ import { MENU_GROUPS } from '../config/menu'
 import DrawerMenu from './DrawerMenu'
 import SearchModal from './SearchModal'
 import NotificationsDropdown from './NotificationsDropdown' // ✅ استيراد مكون الإشعارات
-import logo from '../assets/logo_new.png'
+import logo from '../assets/logo_new.webp'
 import '../styles/nav.css'
 import '../styles/SearchModal.css'
 

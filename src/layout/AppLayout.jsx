@@ -6,7 +6,7 @@ const { Content } = Layout
 
 export default function AppLayout() {
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f5f6fa' }}>
+    <Layout style={{ minHeight: '100vh', background: '#FFFFFF' }}>
       <Navbar />
       <Content
         style={{

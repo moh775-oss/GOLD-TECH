@@ -1,7 +1,7 @@
 .dashboard-wrap {
   position: relative;
   min-height: 80vh;
-  background: #f9f7f2;
+  background: #ffffff !important;
 }
 
 .dashboard-content {
@@ -13,7 +13,7 @@
 }
 
 .dash-container {
-  padding: 5px;
+  padding: 2px;
 }
 
 .dash-section-title {
@@ -30,7 +30,7 @@
 
 /* ====== العدادات ====== */
 .dash-counter {
-  background: linear-gradient(135deg, #fffdf5, #fdf9ef);
+  background: linear-gradient(135deg, #fffefa, #ffffff);
   border: 1px solid #e6dcc4;
   border-radius: 12px;
   padding: 14px 12px;

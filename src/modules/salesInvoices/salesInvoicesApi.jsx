@@ -1,7 +1,7 @@
 import api from '../../lib/api'
 
 export const salesInvoicesApi = {
-  // الصافي (عيار 24)
+  // ===== الصافي (pure) =====
   netIndex:  (params = {}) => api.get('/sales-net', { params }),
   netCreate: (params = {}) => api.get('/sales-net/create', { params }),
   netShow:   (id) => api.get(`/sales-net/${id}`),
@@ -11,7 +11,7 @@ export const salesInvoicesApi = {
   netDelete: (id) => api.delete(`/sales-net/${id}`),
   netPrint:  (id) => api.get(`/sales-net/${id}/print`),
 
-  // المصاغ (كل الأصناف)
+  // ===== المصاغ (worked) =====
   jewelryIndex:  (params = {}) => api.get('/sales-jewelry', { params }),
   jewelryCreate: (params = {}) => api.get('/sales-jewelry/create', { params }),
   jewelryShow:   (id) => api.get(`/sales-jewelry/${id}`),
@@ -20,4 +20,14 @@ export const salesInvoicesApi = {
   jewelryUpdate: (id, data) => api.put(`/sales-jewelry/${id}`, { ...data, gold_type: 'worked' }),
   jewelryDelete: (id) => api.delete(`/sales-jewelry/${id}`),
   jewelryPrint:  (id) => api.get(`/sales-jewelry/${id}/print`),
+
+  // ===== الذهب العادي (gold — بدون أصناف) =====
+  goldIndex:  (params = {}) => api.get('/sales-gold', { params }),
+  goldCreate: (params = {}) => api.get('/sales-gold/create', { params }),
+  goldShow:   (id) => api.get(`/sales-gold/${id}`),
+  goldEdit:   (id) => api.get(`/sales-gold/${id}/edit`),
+  goldStore:  (data) => api.post('/sales-gold', { ...data, gold_type: 'gold' }),      // ✅ 'gold'
+  goldUpdate: (id, data) => api.put(`/sales-gold/${id}`, { ...data, gold_type: 'gold' }),  // ✅ 'gold'
+  goldDelete: (id) => api.delete(`/sales-gold/${id}`),
+  goldPrint:  (id) => api.get(`/sales-gold/${id}/print`),
 }

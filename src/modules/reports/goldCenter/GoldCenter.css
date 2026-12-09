@@ -1,0 +1,71 @@
+/* GoldCenter.css */
+
+/* 1. تنسيق رأس الجدول (ذهبي خفيف وراقي) */
+.gc-table .ant-table-thead > tr > th {
+  background: #e7b43c !important;
+  color: #000000 !important; /* لون ذهبي داكن */
+  font-weight: 700 !important;
+  font-size: 13.5px !important;
+  border-bottom: 2px solid #e8dcc8 !important;
+  padding: 12px 8px !important;
+}
+
+/* 2. تنسيق صفوف الجدول عند التمرير (Hover) */
+.gc-table .ant-table-tbody > tr:hover > td {
+  background-color: #faf8f5 !important; /* لون ذهبي شفاف جداً عند التمرير */
+}
+
+/* 3. إزالة الحدود القبيحة الافتراضية */
+.gc-table .ant-table-tbody > tr > td {
+  border-bottom: 1px solid #f1f5f9 !important;
+  padding: 10px 8px !important;
+}
+
+/* 4. تنسيق الترقيم (Pagination) في المنتصف */
+.gc-table .ant-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px !important;
+}
+
+/* 5. تنسيق الحالة الفارغة (Empty State) */
+.gc-empty-wrapper {
+  padding: 48px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  animation: fadeIn 0.5s ease;
+}
+
+.gc-empty-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(184,134,11,0.1) 0%, rgba(184,134,11,0.02) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b8860b;
+  font-size: 32px;
+  box-shadow: 0 4px 15px rgba(184,134,11,0.08);
+  margin-bottom: 8px;
+}
+
+.gc-empty-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.gc-empty-desc {
+  font-size: 13px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}

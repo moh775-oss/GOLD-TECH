@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { DashboardOutlined, BookOutlined, TeamOutlined, TruckOutlined, ApartmentOutlined, UserOutlined, SafetyOutlined, AppstoreOutlined, ShopOutlined, BankOutlined, CalculatorOutlined, DollarOutlined, InboxOutlined, ShoppingCartOutlined, WalletOutlined, FileTextOutlined, BarChartOutlined, SettingOutlined, AuditOutlined, TagsOutlined, HomeOutlined, FileDoneOutlined, FileExcelOutlined } from '@ant-design/icons'
+import { DashboardOutlined, BookOutlined, TeamOutlined, TruckOutlined, ApartmentOutlined, UserOutlined, SafetyOutlined, AppstoreOutlined, ShopOutlined, BankOutlined, CalculatorOutlined,GoldOutlined , DollarOutlined, InboxOutlined, ShoppingCartOutlined, WalletOutlined, FileTextOutlined, BarChartOutlined, SettingOutlined, AuditOutlined, TagsOutlined, HomeOutlined, FileDoneOutlined, FileExcelOutlined } from '@ant-design/icons'
 
 import DashboardPage from '../modules/dashboard/DashboardPage'
 import RegisterPage from '../modules/auth/RegisterPage'
@@ -33,6 +33,8 @@ import AccountStatementPage from '../modules/accountStatement/AccountStatementPa
 import GoldOpeningBalancesPage from '../modules/goldOpeningBalances/GoldOpeningBalancesPage'
 import CompanySettingsPage from '../modules/settings/CompanySettingsPage'
 import CompanyAccountMappingsPage from '../modules/settings/CompanyAccountMappingsPage'
+import AccountBalancesPage from '../modules/reports/accountBalances/AccountBalancesPage'
+import GoldCenterPage from '../modules/reports/goldCenter/GoldCenterPage'
 
 
 
@@ -42,6 +44,7 @@ import CompanyAccountMappingsPage from '../modules/settings/CompanyAccountMappin
   import SalesClosingsPage from '../modules/salesClosings/SalesClosingsPage'
   import SalesClosingForm from '../modules/salesClosings/SalesClosingForm'
 
+  import SalesGoldReport from '../modules/salesInvoices/SalesGoldReport'
 // مبيعات المصاغ
 import SalesJewelryReport from '../modules/salesInvoices/SalesJewelryReport'
 import SalesJewelryForm from '../modules/salesInvoices/SalesJewelryForm'
@@ -135,7 +138,8 @@ export const ROUTES = [
   { path: '/accounts', key: 'accounts', label: 'دليل الحسابات', icon: <BookOutlined />, component: AccountsPage, showInMenu: true, public: false, withLayout: false, permission: 'accounts.view' },
   { path: '/customers', key: 'customers', label: 'العملاء', icon: <TeamOutlined />, component: CustomersPage, showInMenu: true, public: false, withLayout: false, permission: 'contacts.view' },
   { path: '/suppliers', key: 'suppliers', label: 'الموردين', icon: <TruckOutlined />, component: SuppliersPage, showInMenu: true, public: false, withLayout: false, permission: 'contacts.view' },
-  
+  { path: '/reports/account-balances', key: 'account-balances', label: 'أرصدة الحسابات', icon: <CalculatorOutlined />, component: AccountBalancesPage, showInMenu: true, public: false, withLayout: false, permission: 'accounts.view' },
+
   // الصناديق والبنوك والضرائب والعملات
   { path: '/safes', key: 'safes', label: 'الصناديق', icon: <ShopOutlined />, component: SafesPage, showInMenu: true, public: false, withLayout: false, permission: 'safes.view' },
   { path: '/banks', key: 'banks', label: 'البنوك', icon: <BankOutlined />, component: BanksPage, showInMenu: true, public: false, withLayout: false, permission: 'banks.view' },
@@ -176,7 +180,8 @@ export const ROUTES = [
   { path: '/purchase-closings/new', key: 'purchase-closings-new', label: 'إضافة تسكير مشتريات', icon: null, component: PurchaseClosingForm, showInMenu: false, public: false, withLayout: false, permission: 'purchase_closing.view' },
   { path: '/purchase-closings/:id/edit', key: 'purchase-closings-edit', label: 'تعديل تسكير مشتريات', icon: null, component: PurchaseClosingForm, showInMenu: false, public: false, withLayout: false, permission: 'purchase_closing.view' },
 
-
+  // وأضف هذا العنصر داخل مصفوفة ROUTES:
+  { path: '/reports/gold-center', key: 'gold-center', label: 'متابعة مركز الذهب', icon: <GoldOutlined />, component: GoldCenterPage, showInMenu: true, public: false, withLayout: false, permission: 'reports.accounts' },
 
   // مبيعات المصاغ
   {path: '/sales-jewelry',key: 'sales-jewelry',label: 'قائمة مبيعات مصاغ',icon: <DollarOutlined />,component: SalesJewelryReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_jewelry.view',},
@@ -187,8 +192,9 @@ export const ROUTES = [
   {path: '/sales-net/new',key: 'sales-net-new',label: 'إضافة مبيعات صافي',icon: null,component: SalesNetForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.create',},
   {path: '/sales-net/:id/edit',key: 'sales-net-edit',label: 'تعديل مبيعات صافي',icon: null,component: SalesNetForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.edit',},
   
-  {path: '/sales-gold/new',key: 'sales-gold-new',label: 'إضافة مبيعات ذهب`',icon: null,component: SalesGoldForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_gold.create',},
-  
+  {path: '/sales-gold',key: 'sales-gold',label: 'قائمة مبيعات ذهب',icon: <DollarOutlined />,component: SalesGoldReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_net.view',},
+  {path: '/sales-gold/new',key: 'sales-gold-new',label: 'إضافة مبيعات ذهب',icon: null,component: SalesGoldForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.create',},
+  {path: '/sales-gold/:id/edit',key: 'sales-gold-edit',label: 'تعديل مبيعات ذهب',icon: null,component: SalesGoldForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.edit',},
   
   // // مبيعات الأجور
   // {path: '/sales-wages',key: 'sales-wages',label: 'قائمة مبيعات أجور',icon: <DollarOutlined />,component: SalesWagesReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_wages.view',},

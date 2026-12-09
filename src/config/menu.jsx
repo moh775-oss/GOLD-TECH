@@ -55,7 +55,7 @@ export const MENU_GROUPS = [
         label: 'المبيعات',
         icon: <GoldOutlined />,
         items: [
-                    { key: '/sales-gold/new',           label: 'إضافة مبيعات ذهب',     icon: <PlusOutlined />,     permission: 'sales_net.create' },
+          { key: '/sales-gold/new',           label: 'إضافة مبيعات ذهب',     icon: <PlusOutlined />,     permission: 'sales_net.create' },
           { key: '/sales-net/new',            label: 'إضافة مبيعات صافي',     icon: <PlusOutlined />,     permission: 'sales_net.create' },
 
           { key: '/sales-jewelry/new',        label: 'إضافة مبيعات مصاغ',     icon: <PlusOutlined />,     permission: 'sales_jewelry.create' },
@@ -98,6 +98,7 @@ export const MENU_GROUPS = [
         label: 'المبيعات',
         icon: <GoldOutlined />,
         items: [
+          { key: '/sales-gold',             label: 'قائمة مبيعات ذهب',     icon: <DollarOutlined />,   permission: 'sales_net.view' },
           { key: '/sales-jewelry',        label: 'قائمة مبيعات مصاغ',     icon: <DollarOutlined />,   permission: 'sales_jewelry.view' },
           { key: '/sales-net',            label: 'قائمة مبيعات صافي',     icon: <DollarOutlined />,   permission: 'sales_net.view' },
           { key: '/sales-wages',          label: 'قائمة مبيعات أجور',     icon: <DollarOutlined />,   permission: 'sales_wages.view' },
@@ -135,6 +136,8 @@ export const MENU_GROUPS = [
     icon: <BarChartOutlined />,
     items: [
       { key: '/reports/statement',   label: 'كشف حساب',        icon: <FileTextOutlined />, permission: 'reports.contacts' },
+      { key: '/reports/gold-center',       label: 'متابعة مركز الذهب',  icon: <GoldOutlined />,       permission: 'reports.accounts' },
+      { key: '/reports/account-balances', label: 'أرصدة الحسابات', icon: <CalculatorOutlined />, permission: 'reports.accounts' },
       { key: '/reports/balance',     label: 'الميزانية',        icon: <BarChartOutlined />, permission: 'reports.accounts' },
       { key: '/reports/profit-loss', label: 'الأرباح والخسائر', icon: <BarChartOutlined />, permission: 'reports.accounts' },
     ],

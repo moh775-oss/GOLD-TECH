@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import api from '../../lib/api'
 import notify from '../../lib/notify.jsx'
 import '../../styles/auth.css'
-import logo from '../../assets/logo_new.png'
+import logo from '../../assets/logo_new.webp'
 
 export default function RegisterPage() {
 

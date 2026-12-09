@@ -319,7 +319,7 @@ export default function CompanySettingsPage() {
 
                 <Col xs={24} md={12}>
                     <Form.Item name="print_notes" label="ملاحظات الطباعة الافتراضية">
-                        <Input.TextArea rows={2} placeholder="ملاحظات تظهر أسفل الفواتير والسندات..." />
+                        <Input.TextArea rows={2} placeholder="ملاحظات تظهر أسفل الفواتير ..." />
                     </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
