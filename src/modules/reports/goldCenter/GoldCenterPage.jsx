@@ -514,7 +514,7 @@ export default function GoldCenterPage() {
                 setFilters((prev) => ({ ...prev, to: d ? d.format('YYYY-MM-DD') : undefined }))
               }}
             />
-          </Col>
+          {/* </Col>
           {availableKarats.length > 0 && (
             <Col xs={12} md={5}>
               <Select
@@ -550,7 +550,7 @@ export default function GoldCenterPage() {
                 </Button>
               )}
             </Space>
-          </Col>
+          </Col> */}
         </Row>
 
         {/* الكروت: 2 في الصف على الجوال، 4 في الصف على الشاشات الكبيرة */}
