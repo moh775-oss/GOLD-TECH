@@ -514,8 +514,8 @@ export default function GoldCenterPage() {
                 setFilters((prev) => ({ ...prev, to: d ? d.format('YYYY-MM-DD') : undefined }))
               }}
             />
-          {/* </Col>
-          {availableKarats.length > 0 && (
+          </Col>
+          {/* {availableKarats.length > 0 && (
             <Col xs={12} md={5}>
               <Select
                 style={{ width: '100%' }}
