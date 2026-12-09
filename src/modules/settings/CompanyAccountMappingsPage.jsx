@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
     Card,
     Tabs,
@@ -28,28 +28,6 @@ const tabsStyles = {
     body: { backgroundColor: 'rgb(235, 254, 255)' },
     content: { padding: 12 },
 }
-
-const SALE_FIELDS = [
-    { name: 'sale_cash_settlement_acc_no', label: 'تسكير مبيعات مبالغ' },
-    { name: 'sale_gold_settlement_acc_no', label: 'تسكير مبيعات ذهب' },
-    { name: 'sale_pure_acc_no',            label: 'مبيعات ذهب صافي' },
-    { name: 'sale_worked_acc_no',          label: 'مبيعات ذهب مصاغ' },
-    { name: 'sale_gold_acc_no',            label: 'مبيعات ذهب كسر' },
-    { name: 'sale_return_pure_acc_no',     label: 'مرتجع مبيعات صافي' },
-    { name: 'sale_return_worked_acc_no',   label: 'مرتجع مبيعات مصاغ' },
-    { name: 'sale_return_gold_acc_no',     label: 'مرتجع مبيعات كسر' },
-]
-
-const PURCHASE_FIELDS = [
-    { name: 'purchase_cash_settlement_acc_no', label: 'تسكير مشتريات مبالغ' },
-    { name: 'purchase_gold_settlement_acc_no', label: 'تسكير مشتريات ذهب' },
-    { name: 'purchase_pure_acc_no',            label: 'مشتريات ذهب صافي' },
-    { name: 'purchase_worked_acc_no',          label: 'مشتريات ذهب مصاغ' },
-    { name: 'purchase_gold_acc_no',            label: 'مشتريات ذهب كسر' },
-    { name: 'purchase_return_pure_acc_no',     label: 'مرتجع مشتريات صافي' },
-    { name: 'purchase_return_worked_acc_no',   label: 'مرتجع مشتريات مصاغ' },
-    { name: 'purchase_return_gold_acc_no',     label: 'مرتجع مشتريات كسر' },
-]
 
 export default function CompanyAccountMappingsPage() {
     const [form] = Form.useForm()
@@ -106,32 +84,34 @@ export default function CompanyAccountMappingsPage() {
         }
     }
 
-    // value = acc_no, label = "acc_no - name"
-    const accountOptions = accounts.map((a) => ({
-        value: a.acc_no,
-        label: `${a.acc_no} - ${a.name}`,
-    }))
+    const accountOptions = useMemo(
+        () =>
+            (accounts || []).map((a) => ({
+                value: a.acc_no,
+                label: `${a.acc_no} - ${a.name}`,
+            })),
+        [accounts]
+    )
 
-    const renderField = (f) => (
-        <Col xs={24} sm={12} md={8} key={f.name}>
-            <Form.Item
-                name={f.name}
-                label={f.label}
-                rules={[{ required: true, message: 'مطلوب' }]}
-            >
-                <Select
-                    allowClear={false}
-                    showSearch
-                    optionFilterProp="label"
-                    placeholder="اختر الحساب"
-                    options={accountOptions}
-                />
-            </Form.Item>
-        </Col>
+    const filterAccountOption = useCallback((input, option) => {
+        const search = (input || '').trim().toLowerCase()
+        if (!search) return true
+        return String(option?.label || '').toLowerCase().includes(search)
+    }, [])
+
+    const renderAccountSelect = () => (
+        <Select
+            allowClear={false}
+            showSearch
+            virtual={false}
+            placeholder="اختر الحساب"
+            options={accountOptions}
+            filterOption={filterAccountOption}
+        />
     )
 
     // =========================================================
-    // تبويب المبيعات
+    // تبويب المبيعات (كل حقل منفصل)
     // =========================================================
     const salesTabContent = (
         <div>
@@ -139,13 +119,52 @@ export default function CompanyAccountMappingsPage() {
                 حسابات المبيعات والمرتجعات
             </Divider>
             <Row gutter={[12, 8]}>
-                {SALE_FIELDS.map(renderField)}
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="sale_cash_settlement_acc_no" label="تسكير مبيعات مبالغ" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="sale_gold_settlement_acc_no" label="تسكير مبيعات ذهب" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="sale_pure_acc_no" label="مبيعات ذهب صافي" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="sale_worked_acc_no" label="مبيعات ذهب مصاغ" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="sale_gold_acc_no" label="مبيعات ذهب كسر" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="sale_return_pure_acc_no" label="مرتجع مبيعات صافي" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="sale_return_worked_acc_no" label="مرتجع مبيعات مصاغ" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="sale_return_gold_acc_no" label="مرتجع مبيعات كسر" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
             </Row>
         </div>
     )
 
     // =========================================================
-    // تبويب المشتريات
+    // تبويب المشتريات (كل حقل منفصل)
     // =========================================================
     const purchasesTabContent = (
         <div>
@@ -153,7 +172,46 @@ export default function CompanyAccountMappingsPage() {
                 حسابات المشتريات والمرتجعات
             </Divider>
             <Row gutter={[12, 8]}>
-                {PURCHASE_FIELDS.map(renderField)}
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="purchase_cash_settlement_acc_no" label="تسكير مشتريات مبالغ" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="purchase_gold_settlement_acc_no" label="تسكير مشتريات ذهب" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="purchase_pure_acc_no" label="مشتريات ذهب صافي" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="purchase_worked_acc_no" label="مشتريات ذهب مصاغ" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="purchase_gold_acc_no" label="مشتريات ذهب كسر" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="purchase_return_pure_acc_no" label="مرتجع مشتريات صافي" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="purchase_return_worked_acc_no" label="مرتجع مشتريات مصاغ" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
+                <Col xs={24} sm={12} md={8}>
+                    <Form.Item name="purchase_return_gold_acc_no" label="مرتجع مشتريات كسر" rules={[{ required: true, message: 'مطلوب' }]}>
+                        {renderAccountSelect()}
+                    </Form.Item>
+                </Col>
             </Row>
         </div>
     )
@@ -167,22 +225,20 @@ export default function CompanyAccountMappingsPage() {
             label: (
                 <span>
                     <BookOutlined style={{ marginLeft: 6 }} />
-                    المبيعات 
+                    المبيعات
                 </span>
             ),
             children: salesTabContent,
-            forceRender: true,
         },
         {
             key: 'purchases',
             label: (
                 <span>
                     <BookOutlined style={{ marginLeft: 6 }} />
-                    المشتريات 
+                    المشتريات
                 </span>
             ),
             children: purchasesTabContent,
-            forceRender: true,
         },
     ]
 
