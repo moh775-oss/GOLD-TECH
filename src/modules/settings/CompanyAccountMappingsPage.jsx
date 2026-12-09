@@ -167,7 +167,7 @@ export default function CompanyAccountMappingsPage() {
             label: (
                 <span>
                     <BookOutlined style={{ marginLeft: 6 }} />
-                    المبيعات والمرتجعات
+                    المبيعات 
                 </span>
             ),
             children: salesTabContent,
@@ -178,7 +178,7 @@ export default function CompanyAccountMappingsPage() {
             label: (
                 <span>
                     <BookOutlined style={{ marginLeft: 6 }} />
-                    المشتريات والمرتجعات
+                    المشتريات 
                 </span>
             ),
             children: purchasesTabContent,
