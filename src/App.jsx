@@ -152,6 +152,46 @@ export default function App() {
     return () => document.removeEventListener('click', handleSelectOptionClick)
   }, [])
 
+  // ===== سحب الصفحة تلقائياً فوق الكيبورد عند التركيز على أي حقل =====
+  useEffect(() => {
+    const isEditableField = (el) => {
+      if (!el || el.nodeType !== 1) return false
+      if (el.matches?.('input, textarea, [contenteditable="true"]')) return true
+      return Boolean(el.closest?.('.ant-input-number, .ant-select, .ant-picker'))
+    }
+
+    const scrollFieldIntoView = (e) => {
+      const target = e.target
+      if (!isEditableField(target)) return
+
+      const container =
+        target.closest?.('.ant-form-item') ||
+        target.closest?.('.ant-input-number') ||
+        target.closest?.('.ant-select') ||
+        target
+
+      const runScroll = () => {
+        if (!container || !document.body.contains(container)) return
+        const rect = container.getBoundingClientRect()
+        const visualHeight = window.visualViewport?.height || window.innerHeight
+        const safeBottom = visualHeight * 0.45
+
+        if (rect.bottom > safeBottom) {
+          const delta = rect.bottom - safeBottom + 24
+          window.scrollBy({ top: delta, behavior: 'smooth' })
+        }
+      }
+
+      setTimeout(runScroll, 250)
+      setTimeout(runScroll, 500)
+    }
+
+    document.addEventListener('focusin', scrollFieldIntoView, true)
+    return () => {
+      document.removeEventListener('focusin', scrollFieldIntoView, true)
+    }
+  }, [])
+
   return (
     <AuthProvider>
       <Routes>
