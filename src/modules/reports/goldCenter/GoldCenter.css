@@ -1,71 +1,422 @@
 /* GoldCenter.css */
 
-/* 1. تنسيق رأس الجدول (ذهبي خفيف وراقي) */
+@keyframes gcFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gc-main-card {
+  border-radius: 16px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+}
+
+.gc-header {
+  margin-bottom: 18px;
+}
+
+.gc-title {
+  margin: 0;
+  color: #1e293b;
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.gc-subtitle {
+  color: #64748b;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+/* شريط التبويب */
+.gc-tabs {
+  margin-bottom: 16px;
+}
+
+.gc-tabs .ant-segmented {
+  background: #f1f5f9;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.gc-tabs .ant-segmented-item {
+  border-radius: 8px !important;
+  font-weight: 600;
+  font-size: 13px;
+  transition: all 0.25s ease;
+}
+
+.gc-tabs .ant-segmented-item-selected {
+  background: #fff !important;
+  color: #b8860b !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.gc-filters-row {
+  margin-bottom: 16px;
+}
+
+/* كروت المؤشرات */
+.gc-kpi-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 14px 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.gc-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08) !important;
+}
+
+.gc-kpi-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gc-kpi-icon {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.gc-kpi-title {
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.gc-kpi-value-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.gc-kpi-value {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.gc-kpi-suffix {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* حالة عدم وجود التزامات نشطة في رسم متابعة الالتزامات */
+.gc-sub-card {
+  border-radius: 12px !important;
+  border: 1px solid #f1f5f9 !important;
+  height: 100%;
+}
+
+.gc-chart-card-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #1e293b;
+}
+
+.gc-idle-banner {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef9e7 100%);
+  border: 1px dashed rgba(184, 134, 11, 0.35);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.gc-idle-badge {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 6px;
+}
+
+.gc-idle-karats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gc-idle-chip {
+  background: #ffffff;
+  border: 1px solid rgba(184, 134, 11, 0.2);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: #475569;
+}
+
+.gc-chart-summary {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+  text-align: center;
+}
+
+.gc-chart-summary-label {
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.gc-chart-summary-val {
+  font-weight: 800;
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.gc-alert {
+  margin-top: 14px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.gc-table-card {
+  margin-top: 14px;
+  border-radius: 12px !important;
+  border: 1px solid #f1f5f9 !important;
+}
+
+/* سحب أفقي موحد للجدول بالكامل (الرأس + التفاصيل معاً بدون فراغ أو إزاحة) */
+.gc-table .ant-table-wrapper,
+.gc-table .ant-spin-nested-loading,
+.gc-table .ant-spin-container,
+.gc-table .ant-table {
+  width: 100%;
+  max-width: 100%;
+}
+
+.gc-table .ant-table-content,
+.gc-table .ant-table-body {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+}
+
+.gc-table .ant-table-content > table,
+.gc-table .ant-table-body > table {
+  min-width: 100%;
+}
+
+/* شريط تمرير ذهبي صغير وشفاف للجدول */
+.gc-table .ant-table-content::-webkit-scrollbar,
+.gc-table .ant-table-body::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.gc-table .ant-table-content::-webkit-scrollbar-track,
+.gc-table .ant-table-body::-webkit-scrollbar-track {
+  background: rgba(184, 134, 11, 0.08);
+  border-radius: 999px;
+}
+
+.gc-table .ant-table-content::-webkit-scrollbar-thumb,
+.gc-table .ant-table-body::-webkit-scrollbar-thumb {
+  background: rgba(184, 134, 11, 0.4);
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+
+.gc-table .ant-table-content::-webkit-scrollbar-thumb:hover,
+.gc-table .ant-table-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(184, 134, 11, 0.65);
+}
+
+.gc-table .ant-table-content,
+.gc-table .ant-table-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(184, 134, 11, 0.4) rgba(184, 134, 11, 0.08);
+}
+
+/* رأس الجدول */
 .gc-table .ant-table-thead > tr > th {
   background: #e7b43c !important;
-  color: #000000 !important; /* لون ذهبي داكن */
+  color: #000000 !important;
   font-weight: 700 !important;
-  font-size: 13.5px !important;
+  font-size: 13px !important;
   border-bottom: 2px solid #e8dcc8 !important;
-  padding: 12px 8px !important;
+  padding: 10px 8px !important;
+  white-space: nowrap;
 }
 
-/* 2. تنسيق صفوف الجدول عند التمرير (Hover) */
+/* صفوف الجدول */
 .gc-table .ant-table-tbody > tr:hover > td {
-  background-color: #faf8f5 !important; /* لون ذهبي شفاف جداً عند التمرير */
+  background-color: #faf8f5 !important;
 }
 
-/* 3. إزالة الحدود القبيحة الافتراضية */
 .gc-table .ant-table-tbody > tr > td {
   border-bottom: 1px solid #f1f5f9 !important;
-  padding: 10px 8px !important;
+  padding: 9px 8px !important;
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 
-/* 4. تنسيق الترقيم (Pagination) في المنتصف */
+/* حالة الفارغ */
+.gc-table .ant-table-placeholder .ant-table-cell {
+  padding: 18px 12px !important;
+  background: #fffdf8 !important;
+}
+
+/* الترقيم */
 .gc-table .ant-pagination {
   display: flex;
   justify-content: center;
-  margin-top: 16px !important;
+  margin-top: 14px !important;
 }
 
-/* 5. تنسيق الحالة الفارغة (Empty State) */
+/* الحالة الفارغة */
 .gc-empty-wrapper {
-  padding: 48px 0;
+  padding: 28px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  animation: fadeIn 0.5s ease;
+  gap: 8px;
+  animation: fadeIn 0.45s ease;
 }
 
 .gc-empty-icon {
-  width: 72px;
-  height: 72px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(184,134,11,0.1) 0%, rgba(184,134,11,0.02) 100%);
+  background: linear-gradient(135deg, rgba(184, 134, 11, 0.12) 0%, rgba(184, 134, 11, 0.03) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #b8860b;
-  font-size: 32px;
-  box-shadow: 0 4px 15px rgba(184,134,11,0.08);
-  margin-bottom: 8px;
+  font-size: 26px;
+  box-shadow: 0 4px 15px rgba(184, 134, 11, 0.08);
+  margin-bottom: 4px;
 }
 
 .gc-empty-title {
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #475569;
 }
 
 .gc-empty-desc {
-  font-size: 13px;
+  font-size: 12px;
   color: #94a3b8;
   font-weight: 500;
+  text-align: center;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+/* تحسينات الشاشات الصغيرة (الجوال) */
+@media (max-width: 767.98px) {
+  .gc-page.page-container-pad {
+    padding: 8px !important;
+  }
+
+  .gc-main-card .ant-card-body {
+    padding: 12px !important;
+  }
+
+  .gc-title {
+    font-size: 17px;
+  }
+
+  .gc-subtitle {
+    font-size: 11.5px;
+  }
+
+  .gc-tabs .ant-segmented-item-label {
+    font-size: 11px !important;
+    padding: 4px 6px !important;
+  }
+
+  .gc-kpi-card {
+    padding: 11px 12px;
+    border-radius: 12px;
+    gap: 6px;
+  }
+
+  .gc-kpi-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    font-size: 13px;
+  }
+
+  .gc-kpi-title {
+    font-size: 11px;
+  }
+
+  .gc-kpi-value {
+    font-size: 16.5px;
+  }
+
+  .gc-kpi-suffix {
+    font-size: 10.5px;
+  }
+
+  .gc-chart-summary {
+    gap: 18px;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .gc-chart-summary-label {
+    font-size: 10.5px;
+  }
+
+  .gc-chart-summary-val {
+    font-size: 12.5px;
+  }
+
+  .gc-table .ant-table-thead > tr > th {
+    font-size: 11.5px !important;
+    padding: 8px 6px !important;
+  }
+
+  .gc-table .ant-table-tbody > tr > td {
+    font-size: 11.5px !important;
+    padding: 8px 6px !important;
+  }
+
+  .gc-alert .ant-alert-message {
+    font-size: 12.5px;
+  }
+
+  .gc-alert .ant-alert-description {
+    font-size: 11.5px;
+  }
 }
