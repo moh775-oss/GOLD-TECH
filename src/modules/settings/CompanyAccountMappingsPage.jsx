@@ -101,12 +101,10 @@ export default function CompanyAccountMappingsPage() {
 
     const renderAccountSelect = () => (
         <Select
-            allowClear={false}
             showSearch
-            virtual={false}
-            placeholder="اختر الحساب"
+            optionFilterProp="label"
             options={accountOptions}
-            filterOption={filterAccountOption}
+
         />
     )
 
