@@ -253,23 +253,56 @@ export default function FinancialMovementsPage() {
   }, [top5])
 
   const roseChartOption = useMemo(() => {
-    const safesTotal = accounts.filter((a) => a.type === 'صندوق').reduce((s, a) => s + Math.abs(a.balance), 0)
-    const custTotal = accounts.filter((a) => a.type === 'عميل').reduce((s, a) => s + Math.abs(a.balance), 0)
-    const suppTotal = accounts.filter((a) => a.type === 'مورد').reduce((s, a) => s + Math.abs(a.balance), 0)
-    const storeTotal = accounts.filter((a) => a.type === 'مخزن').reduce((s, a) => s + Math.abs(a.balance), 0)
+    const safesCash = accounts
+      .filter((a) => a.category_key === 'safes' || a.type === 'صندوق')
+      .reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0)
+    const custCash = accounts
+      .filter((a) => a.category_key === 'customers' || a.type === 'عميل')
+      .reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0)
+    const suppCash = accounts
+      .filter((a) => a.category_key === 'suppliers' || a.type === 'مورد')
+      .reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0)
+    const storeCash = accounts
+      .filter((a) => a.category_key === 'stores' || a.type === 'مخزن')
+      .reduce((s, a) => s + Math.abs(Number(a.balance || 0)), 0)
+    const storeGold = accounts
+      .filter((a) => a.category_key === 'stores' || a.type === 'مخزن')
+      .reduce((s, a) => s + Math.abs(Number(a.balance_weight || 0)), 0)
+
+    const storeChartVal = storeCash > 0 ? storeCash : (storeGold > 0 ? storeGold : Math.abs(Number(catStores.balance_gold || 0)))
+
     const data = [
-      { value: safesTotal, name: 'صناديق', itemStyle: { color: '#3b82f6' } },
-      { value: custTotal, name: 'عملاء', itemStyle: { color: '#8b5cf6' } },
-      { value: suppTotal, name: 'موردين', itemStyle: { color: '#f59e0b' } },
-      { value: storeTotal, name: 'مخازن', itemStyle: { color: '#10b981' } },
+      { value: safesCash, name: 'صناديق', itemStyle: { color: '#3b82f6' }, meta: `${formatCash(safesCash)} ريال` },
+      { value: custCash, name: 'عملاء', itemStyle: { color: '#8b5cf6' }, meta: `${formatCash(custCash)} ريال` },
+      { value: suppCash, name: 'موردين', itemStyle: { color: '#f59e0b' }, meta: `${formatCash(suppCash)} ريال` },
+      {
+        value: storeChartVal,
+        name: 'مخازن',
+        itemStyle: { color: '#10b981' },
+        meta: storeCash > 0 ? `${formatCash(storeCash)} ريال` : `${formatGold(storeChartVal)} جم`,
+      },
     ].filter((i) => i.value > 0)
-    if (data.length === 0) return { title: { text: 'لا توجد أرصدة', left: 'center', top: 'center', textStyle: { color: '#94a3b8', fontSize: 14, fontWeight: 600 } } }
-    return {
-      tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-      legend: { bottom: 0, icon: 'circle', textStyle: { fontWeight: 700, color: '#475569' } },
-      series: [{ type: 'pie', radius: ['20%', '70%'], center: ['50%', '45%'], roseType: 'area', itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 }, data }],
+
+    if (data.length === 0) {
+      return { title: { text: 'لا توجد أرصدة', left: 'center', top: 'center', textStyle: { color: '#94a3b8', fontSize: 14, fontWeight: 600 } } }
     }
-  }, [accounts])
+
+    return {
+      tooltip: {
+        trigger: 'item',
+        formatter: (params) => `${params.name}: ${params.data?.meta ?? params.value} (${params.percent}%)`,
+      },
+      legend: { bottom: 0, icon: 'circle', textStyle: { fontWeight: 700, color: '#475569' } },
+      series: [{
+        type: 'pie',
+        radius: ['20%', '70%'],
+        center: ['50%', '45%'],
+        roseType: 'area',
+        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+        data,
+      }],
+    }
+  }, [accounts, catStores.balance_gold])
 
   const ringChartOption = useMemo(() => {
     const totalIn = summary.total_in || 0
@@ -315,14 +348,13 @@ export default function FinancialMovementsPage() {
           <Col xs={24} md={12}>
             <h2 style={{ margin: 0, fontWeight: 900, color: '#0f172a', fontSize: 22 }}>مركز الحركة المالية</h2>
             <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
-                نظرة شاملة على أرصدة الحركة المالية
-             </div>
+              نظرة شاملة على أرصدة الحركة المالية
+            </div>
           </Col>
           <Col xs={24} md={12} style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <DatePicker style={{ width: 140 }} value={filters.from ? dayjs(filters.from) : null} onChange={(d) => setFilters({ ...filters, from: d ? d.format('YYYY-MM-DD') : undefined })} />
             <span style={{ color: '#94a3b8' }}>إلى</span>
             <DatePicker style={{ width: 140 }} value={filters.to ? dayjs(filters.to) : null} onChange={(d) => setFilters({ ...filters, to: d ? d.format('YYYY-MM-DD') : undefined })} />
-            {/* <Button type="primary" icon={<ReloadOutlined />} onClick={fetchDashboard} loading={loading} style={{ background: '#0f172a', borderColor: '#0f172a', borderRadius: 8, fontWeight: 700 }}>تحديث</Button> */}
           </Col>
         </Row>
         <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
