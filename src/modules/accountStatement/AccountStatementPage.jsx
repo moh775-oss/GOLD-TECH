@@ -483,6 +483,7 @@ export default function AccountStatementPage() {
 
         <DataTable
           title="تفاصيل كشف الحساب"
+          printTitle="كشف حساب"
           columns={columns}
           data={rows}
           loading={loading}

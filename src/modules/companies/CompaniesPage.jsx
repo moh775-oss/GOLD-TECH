@@ -208,6 +208,7 @@ export default function CompaniesPage() {
       <Card>
         <DataTable
           title="إدارة الشركات"
+          printTitle="إدارة الشركات"
           columns={columns}
           data={data}
           loading={loading}

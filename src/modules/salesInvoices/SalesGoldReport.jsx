@@ -244,6 +244,7 @@ export default function SalesGoldReport() {
 
         <DataTable
           title="مبيعات الذهب"
+          printTitle="مبيعات الذهب"
           columns={columns}
           data={data}
           loading={loading}

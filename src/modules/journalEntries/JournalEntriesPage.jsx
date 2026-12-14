@@ -175,6 +175,7 @@ export default function JournalEntriesPage() {
 
         <DataTable
           title="القيود اليومية"
+          printTitle="القيود اليومية"
           columns={columns}
           data={data}
           loading={loading}

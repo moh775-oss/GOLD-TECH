@@ -51,6 +51,7 @@ export default function TaxesPage() {
         </div>
         <DataTable
           title="إدارة الضرائب"
+          printTitle="إدارة الضرائب"
           columns={columns}
           data={data}
           loading={loading}

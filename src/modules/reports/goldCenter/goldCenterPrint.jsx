@@ -48,8 +48,8 @@ export default function GoldCenterPrint({ open, onClose, payload }) {
 
     const karatRowsHTML = byKarat.length
       ? byKarat
-          .map(
-            (k, idx) => `
+        .map(
+          (k, idx) => `
           <tr>
             <td>${idx + 1}</td>
             <td style="font-weight:800;color:#5c4500;">${k.karat_name || ''}</td>
@@ -59,14 +59,14 @@ export default function GoldCenterPrint({ open, onClose, payload }) {
             <td>${Number(k.count || 0)}</td>
           </tr>
         `
-          )
-          .join('')
+        )
+        .join('')
       : `<tr><td colspan="6" style="padding:14px;"></td></tr>`
 
     const opRowsHTML = operations.length
       ? operations
-          .map(
-            (op, idx) => `
+        .map(
+          (op, idx) => `
           <tr>
             <td>${idx + 1}</td>
             <td>${op.source_label || ''}</td>
@@ -79,8 +79,8 @@ export default function GoldCenterPrint({ open, onClose, payload }) {
             <td>${op.doc_date ? dayjs(op.doc_date).format('YYYY-MM-DD') : ''}</td>
           </tr>
         `
-          )
-          .join('')
+        )
+        .join('')
       : `<tr><td colspan="9" style="padding:14px;"></td></tr>`
 
     const printNotesRaw = session?.print_notes ?? companyInfo?.print_notes ?? ''
@@ -97,7 +97,7 @@ export default function GoldCenterPrint({ open, onClose, payload }) {
 
         <div class="top-meta-bar">
           <div>النطاق: <span>${modeLabel}</span></div>
-          <div class="doc-title">لوحة متابعة مركز الذهب</div>
+          <div class="doc-title">لوحة متابعة تسكيرات الذهب</div>
           <div>التاريخ: <span>${dayjs().format('YYYY-MM-DD HH:mm')}</span></div>
         </div>
 
@@ -203,7 +203,7 @@ export default function GoldCenterPrint({ open, onClose, payload }) {
     `
 
     openPrintWindow({
-      title: 'لوحة متابعة مركز الذهب',
+      title: 'لوحة متابعة تسكيرات الذهب',
       bodyHTML,
       extraStyles,
     })

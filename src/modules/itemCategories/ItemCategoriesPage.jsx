@@ -59,6 +59,7 @@ export default function ItemCategoriesPage() {
         </div>
         <DataTable
           title="إدارة مجموعات الأصناف"
+          printTitle="إدارة مجموعات الأصناف"
           columns={columns}
           data={data}
           loading={loading}

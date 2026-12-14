@@ -129,6 +129,7 @@ export default function UsersPage() {
 
         <DataTable
           title="إدارة المستخدمين"
+          printTitle="إدارة المستخدمين"
           columns={columns}
           data={data}
           loading={loading}

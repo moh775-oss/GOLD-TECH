@@ -185,6 +185,7 @@ export default function ReceiptVouchersPage() {
 
         <DataTable
           title="سندات القبض"
+          printTitle="سندات القبض"
           columns={columns}
           data={data}
           loading={loading}

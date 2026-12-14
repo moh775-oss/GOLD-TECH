@@ -298,6 +298,7 @@ export default function PurchaseClosingsPage() {
 
         <DataTable
           title="تسكير المشتريات"
+          printTitle="تسكير المشتريات"
           columns={columns}
           data={data}
           loading={loading}

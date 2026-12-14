@@ -71,6 +71,7 @@ export default function SafesPage() {
         </div>
         <DataTable
           title="إدارة الصناديق"
+          printTitle="إدارة الصناديق"
           columns={columns}
           data={data}
           loading={loading}

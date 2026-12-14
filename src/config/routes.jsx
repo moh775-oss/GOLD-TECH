@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { DashboardOutlined, BookOutlined, TeamOutlined, TruckOutlined, ApartmentOutlined, UserOutlined, SafetyOutlined, AppstoreOutlined, ShopOutlined, BankOutlined, CalculatorOutlined,GoldOutlined , DollarOutlined, InboxOutlined, ShoppingCartOutlined, WalletOutlined, FileTextOutlined, BarChartOutlined, SettingOutlined, AuditOutlined, TagsOutlined, HomeOutlined, FileDoneOutlined, FileExcelOutlined } from '@ant-design/icons'
+import { DashboardOutlined, BookOutlined, RollbackOutlined, TeamOutlined, TruckOutlined, ApartmentOutlined, UserOutlined, SafetyOutlined, AppstoreOutlined, ShopOutlined, BankOutlined, CalculatorOutlined,GoldOutlined , DollarOutlined, InboxOutlined, ShoppingCartOutlined, WalletOutlined, FileTextOutlined, BarChartOutlined, SettingOutlined, AuditOutlined, TagsOutlined, HomeOutlined, FileDoneOutlined, FileExcelOutlined } from '@ant-design/icons'
 
 import DashboardPage from '../modules/dashboard/DashboardPage'
 import RegisterPage from '../modules/auth/RegisterPage'
@@ -35,7 +35,7 @@ import CompanySettingsPage from '../modules/settings/CompanySettingsPage'
 import CompanyAccountMappingsPage from '../modules/settings/CompanyAccountMappingsPage'
 import AccountBalancesPage from '../modules/reports/accountBalances/AccountBalancesPage'
 import GoldCenterPage from '../modules/reports/goldCenter/GoldCenterPage'
-
+import FinancialMovement from '../modules/reports/financialMovement/FinancialMovementsPage'
 
 
 // ==================== المبيعات ====================
@@ -60,19 +60,13 @@ import SalesGoldForm from '../modules/salesInvoices/SalesGoldForm'
 // import SalesWagesForm from '../modules/salesInvoices/SalesWagesForm'
 
 
-// // مرتجعات المبيعات
-// import SalesReturnJewelryReport from '../modules/salesReturnJewelry/SalesReturnJewelryReport'
-// import SalesReturnJewelryForm from '../modules/salesReturnJewelry/SalesReturnJewelryForm'
-
-// import SalesReturnNetReport from '../modules/salesReturnNet/SalesReturnNetReport'
-// import SalesReturnNetForm from '../modules/salesReturnNet/SalesReturnNetForm'
-
-// import SalesReturnWagesReport from '../modules/salesReturnWages/SalesReturnWagesReport'
-// import SalesReturnWagesForm from '../modules/salesReturnWages/SalesReturnWagesForm'
-
-// import SalesReturnClosingReport from '../modules/salesReturnClosing/SalesReturnClosingReport'
-// import SalesReturnClosingForm from '../modules/salesReturnClosing/SalesReturnClosingForm'
-
+// مرتجعات المبيعات
+import SalesReturnGoldForm from '../modules/salesReturns/SalesReturnGoldForm'
+import SalesReturnGoldReport from '../modules/salesReturns/SalesReturnGoldReport'
+import SalesReturnJewelryForm from '../modules/salesReturns/SalesReturnJewelryForm'
+import SalesReturnJewelryReport from '../modules/salesReturns/SalesReturnJewelryReport'
+import SalesReturnNetForm from '../modules/salesReturns/SalesReturnNetForm'
+import SalesReturnNetReport from '../modules/salesReturns/SalesReturnNetReport'
 
 // ==================== المشتريات ====================
 
@@ -181,7 +175,9 @@ export const ROUTES = [
   { path: '/purchase-closings/:id/edit', key: 'purchase-closings-edit', label: 'تعديل تسكير مشتريات', icon: null, component: PurchaseClosingForm, showInMenu: false, public: false, withLayout: false, permission: 'purchase_closing.view' },
 
   // وأضف هذا العنصر داخل مصفوفة ROUTES:
-  { path: '/reports/gold-center', key: 'gold-center', label: 'متابعة مركز الذهب', icon: <GoldOutlined />, component: GoldCenterPage, showInMenu: true, public: false, withLayout: false, permission: 'reports.accounts' },
+  { path: '/reports/gold-center', key: 'gold-center', label: 'متابعة تسكيرات الذهب', icon: <GoldOutlined />, component: GoldCenterPage, showInMenu: true, public: false, withLayout: false, permission: 'reports.accounts' },
+
+  { path: '/reports/financial-movements', key: 'financial-movements', label: 'مركز الحركة المالية', icon: <GoldOutlined />, component: FinancialMovement, showInMenu: true, public: false, withLayout: false, permission: 'reports.accounts' },
 
   // مبيعات المصاغ
   {path: '/sales-jewelry',key: 'sales-jewelry',label: 'قائمة مبيعات مصاغ',icon: <DollarOutlined />,component: SalesJewelryReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_jewelry.view',},
@@ -196,6 +192,25 @@ export const ROUTES = [
   {path: '/sales-gold/new',key: 'sales-gold-new',label: 'إضافة مبيعات ذهب',icon: null,component: SalesGoldForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.create',},
   {path: '/sales-gold/:id/edit',key: 'sales-gold-edit',label: 'تعديل مبيعات ذهب',icon: null,component: SalesGoldForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_net.edit',},
   
+
+    // ============ مرتجعات المبيعات ============
+  // مرتجع ذهب
+  { path: '/sales-return-gold', key: 'sales-return-gold', label: 'قائمة مرتجع ذهب', icon: <RollbackOutlined />, component: SalesReturnGoldReport, showInMenu: true, public: false, withLayout: false, permission: 'sales_return_net.view' },
+  { path: '/sales-return-gold/new', key: 'sales-return-gold-new', label: 'إضافة مرتجع ذهب', icon: null, component: SalesReturnGoldForm, showInMenu: false, public: false, withLayout: false, permission: 'sales_return_net.create' },
+  { path: '/sales-return-gold/:id/edit', key: 'sales-return-gold-edit', label: 'تعديل مرتجع ذهب', icon: null, component: SalesReturnGoldForm, showInMenu: false, public: false, withLayout: false, permission: 'sales_return_net.edit' },
+
+  // مرتجع صافي
+  { path: '/sales-return-net', key: 'sales-return-net', label: 'قائمة مرتجع صافي', icon: <RollbackOutlined />, component: SalesReturnNetReport, showInMenu: true, public: false, withLayout: false, permission: 'sales_return_net.view' },
+  { path: '/sales-return-net/new', key: 'sales-return-net-new', label: 'إضافة مرتجع صافي', icon: null, component: SalesReturnNetForm, showInMenu: false, public: false, withLayout: false, permission: 'sales_return_net.create' },
+  { path: '/sales-return-net/:id/edit', key: 'sales-return-net-edit', label: 'تعديل مرتجع صافي', icon: null, component: SalesReturnNetForm, showInMenu: false, public: false, withLayout: false, permission: 'sales_return_net.edit' },
+
+  // مرتجع مصاغ
+  { path: '/sales-return-jewelry', key: 'sales-return-jewelry', label: 'قائمة مرتجع مصاغ', icon: <RollbackOutlined />, component: SalesReturnJewelryReport, showInMenu: true, public: false, withLayout: false, permission: 'sales_return_jewelry.view' },
+  { path: '/sales-return-jewelry/new', key: 'sales-return-jewelry-new', label: 'إضافة مرتجع مصاغ', icon: null, component: SalesReturnJewelryForm, showInMenu: false, public: false, withLayout: false, permission: 'sales_return_jewelry.create' },
+  { path: '/sales-return-jewelry/:id/edit', key: 'sales-return-jewelry-edit', label: 'تعديل مرتجع مصاغ', icon: null, component: SalesReturnJewelryForm, showInMenu: false, public: false, withLayout: false, permission: 'sales_return_jewelry.edit' },
+
+
+
   // // مبيعات الأجور
   // {path: '/sales-wages',key: 'sales-wages',label: 'قائمة مبيعات أجور',icon: <DollarOutlined />,component: SalesWagesReport,showInMenu: true,public: false,withLayout: false,permission: 'sales_wages.view',},
   // {path: '/sales-wages/new',key: 'sales-wages-new',label: 'إضافة مبيعات أجور',icon: null,component: SalesWagesForm,showInMenu: false,public: false,withLayout: false,permission: 'sales_wages.create',},

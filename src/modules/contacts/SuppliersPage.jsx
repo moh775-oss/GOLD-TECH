@@ -82,6 +82,7 @@ export default function SuppliersPage() {
         </div>
         <DataTable
           title="إدارة الموردين"
+          printTitle="إدارة الموردين"
           columns={columns}
           data={data}
           loading={loading}

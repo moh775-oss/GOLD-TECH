@@ -169,6 +169,7 @@ export default function ItemsPage() {
 
         <DataTable
           title="إدارة الأصناف"
+          printTitle="إدارة الأصناف"
           columns={columns}
           data={data}
           loading={loading}

@@ -310,13 +310,13 @@ export default function GoldCenterPage() {
           itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
           data: isEmpty
             ? [
-                { value: 50, name: 'مبيعات', itemStyle: { color: 'rgba(217, 119, 6, 0.22)' } },
-                { value: 50, name: 'مشتريات', itemStyle: { color: 'rgba(37, 99, 235, 0.22)' } },
-              ]
+              { value: 50, name: 'مبيعات', itemStyle: { color: 'rgba(217, 119, 6, 0.22)' } },
+              { value: 50, name: 'مشتريات', itemStyle: { color: 'rgba(37, 99, 235, 0.22)' } },
+            ]
             : [
-                { value: salesW, name: 'مبيعات', itemStyle: { color: '#d97706' } },
-                { value: purW, name: 'مشتريات', itemStyle: { color: '#2563eb' } },
-              ],
+              { value: salesW, name: 'مبيعات', itemStyle: { color: '#d97706' } },
+              { value: purW, name: 'مشتريات', itemStyle: { color: '#2563eb' } },
+            ],
         },
       ],
     }
@@ -473,7 +473,7 @@ export default function GoldCenterPage() {
     <div className="page-container-pad gc-page" style={{ direction: 'rtl' }}>
       <Card bordered={false} className="gc-main-card">
         <div className="gc-header">
-          <h2 className="gc-title">لوحة متابعة مركز الذهب</h2>
+          <h2 className="gc-title">لوحة متابعة تسكيرات الذهب</h2>
           <div className="gc-subtitle">
             متابعة التزامات التغطية والتسكيرات للمبيعات والمشتريات حسب العيار
           </div>

@@ -816,7 +816,7 @@ export default function SalesJewelryForm() {
           placeholder="اختر الصنف..." value={val}
           status={rowErrors[r.key]?.item_id ? 'error' : undefined}
           options={items.map((i) => ({
-            value: i.id, label: `${i.code ? i.code + ' - ' : ''}${i.name}`,
+            value: i.id, label: `${i.name}`,
           }))}
           onChange={(v) => handleItemSelect(r.key, v)}
           style={{ width: '100%' }}

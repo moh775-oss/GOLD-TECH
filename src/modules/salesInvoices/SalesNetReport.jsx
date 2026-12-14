@@ -244,6 +244,7 @@ export default function SalesNetReport() {
 
         <DataTable
           title="مبيعات الذهب الصافي"
+          printTitle="مبيعات الذهب الصافي"
           columns={columns}
           data={data}
           loading={loading}

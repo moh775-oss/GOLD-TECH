@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
     Card,
-    Tabs,
+    Segmented, // ✅ تم استخدام Segmented بدلاً من Tabs
     Form,
     Select,
     Button,
@@ -14,26 +14,15 @@ import {
 import {
     SaveOutlined,
     ReloadOutlined,
-    BookOutlined,
 } from '@ant-design/icons'
 import notify from '../../lib/notify.jsx'
 import { companyAccountMappingsApi } from './companyAccountMappingsApi.jsx'
-
-// ✅ نفس ستايل الـ Tabs المستخدم في CompanySettingsPage
-const tabsStyles = {
-    root: { borderWidth: 2, borderStyle: 'none', padding: 8, marginBottom: 10 },
-    header: { backgroundColor: 'rgba(250, 228, 167, 0.96)' },
-    item: { fontWeight: 700, color: '#022325', padding: '6px 10px' },
-    indicator: { backgroundColor: 'rgba(77, 255, 126, 0.95)', height: 4 },
-    body: { backgroundColor: 'rgb(235, 254, 255)' },
-    content: { padding: 12 },
-}
 
 export default function CompanyAccountMappingsPage() {
     const [form] = Form.useForm()
     const [loading, setLoading] = useState(false)
     const [saving, setSaving] = useState(false)
-    const [activeTab, setActiveTab] = useState('sales')
+    const [activeTab, setActiveTab] = useState('sales') // 'sales' أو 'purchases'
     const [accounts, setAccounts] = useState([])
 
     const fetchData = useCallback(async () => {
@@ -270,34 +259,6 @@ export default function CompanyAccountMappingsPage() {
         </div>
     )
 
-    // =========================================================
-    // التبويبات
-    // =========================================================
-    const tabItems = [
-        {
-            key: 'sales',
-            label: (
-                <span>
-                    <BookOutlined style={{ marginLeft: 6 }} />
-                    المبيعات
-                </span>
-            ),
-            children: salesTabContent,
-            forceRender: true,
-        },
-        {
-            key: 'purchases',
-            label: (
-                <span>
-                    <BookOutlined style={{ marginLeft: 6 }} />
-                    المشتريات
-                </span>
-            ),
-            children: purchasesTabContent,
-            forceRender: true,
-        },
-    ]
-
     return (
         <div className="page-container-pad" dir="rtl">
             <Card
@@ -312,30 +273,45 @@ export default function CompanyAccountMappingsPage() {
             >
                 <Spin spinning={loading}>
                     <Form form={form} layout="vertical" dir="rtl">
-                        <Tabs
-                            direction="rtl"
-                            activeKey={activeTab}
-                            onChange={setActiveTab}
-                            items={tabItems}
-                            styles={tabsStyles}
-                        />
+                        {/* ✅ شريط التبويبات الجديد (مطابق لتسكيرات الذهب) */}
+                        <div style={{ padding: '4px', background: '#f8fafc', borderRadius: 12, marginBottom: 20 }}>
+                            <Segmented
+                                block
+                                size="large"
+                                value={activeTab}
+                                onChange={setActiveTab}
+                                options={[
+                                    { label: 'المبيعات والمرتجعات', value: 'sales' },
+                                    { label: 'المشتريات والمرتجعات', value: 'purchases' }
+                                ]}
+                                style={{ fontWeight: 700 }}
+                            />
+                        </div>
+
+                        {/* عرض المحتوى بناءً على التاب المختار */}
+                        {activeTab === 'sales' && salesTabContent}
+                        {activeTab === 'purchases' && purchasesTabContent}
                     </Form>
                 </Spin>
-                <Space>
-                    <Button
-                        type="primary"
-                        icon={<SaveOutlined />}
-                        loading={saving}
-                        onClick={handleSaveAll}
-                        style={{
-                            background: 'linear-gradient(135deg, #d4a017, #b8860b)',
-                            borderColor: '#b8860b',
-                            fontWeight: 700,
-                        }}
-                    >
-                        حفظ الحسابات الوسيطة
-                    </Button>
-                </Space>
+                <div style={{ marginTop: 20 }}>
+                    <Space>
+                        <Button
+                            type="primary"
+                            icon={<SaveOutlined />}
+                            loading={saving}
+                            onClick={handleSaveAll}
+                            style={{
+                                background: 'linear-gradient(135deg, #d4a017, #b8860b)',
+                                borderColor: '#b8860b',
+                                fontWeight: 700,
+                                height: 40,
+                                padding: '0 30px'
+                            }}
+                        >
+                            حفظ الحسابات الوسيطة
+                        </Button>
+                    </Space>
+                </div>
             </Card>
         </div>
     )

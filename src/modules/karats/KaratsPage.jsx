@@ -102,6 +102,7 @@ export default function KaratsPage() {
 
         <DataTable
           title="إدارة العيارات"
+          printTitle="إدارة العيارات"
           columns={columns}
           data={data}
           loading={loading}

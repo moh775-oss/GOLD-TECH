@@ -31,6 +31,49 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
     units: [], item_types: [], gold_types: [],
   })
 
+  const watchedGoldType = Form.useWatch('gold_type', form)
+  const watchedKaratId = Form.useWatch('karat_id', form)
+
+  const isKarat24 = useCallback((karatId) => {
+    if (!karatId) return false;
+    const karat = options.karats.find(k => k.id === karatId);
+    if (!karat) return false;
+    return Number(karat.name) === 24 || Number(karat.the_value) === 24;
+  }, [options.karats]);
+
+  // ✅ التعديل هنا: منطق الضريبة (0% للصافي و 24، و 15% للمصاغ)
+  useEffect(() => {
+    if (!options.karats.length || !options.taxes.length) return;
+
+    const zeroTax = options.taxes.find(t => Number(t.rate) === 0);
+    const standardTax = options.taxes.find(t => Number(t.rate) === 15) || options.taxes.find(t => Number(t.rate) > 0);
+
+    if (watchedGoldType === 'pure' || watchedGoldType === 'scrap') {
+      const karat24 = options.karats.find(k => Number(k.name) === 24 || Number(k.the_value) === 24);
+      if (karat24) {
+        form.setFieldsValue({ karat_id: karat24.id });
+      }
+      form.setFieldsValue({ 
+        tax_id: zeroTax ? zeroTax.id : null, 
+        tax_rate: 0 
+      });
+    } else if (isKarat24(watchedKaratId)) {
+      // لو العيار 24 في أي نوع آخر
+      form.setFieldsValue({ 
+        tax_id: zeroTax ? zeroTax.id : null, 
+        tax_rate: 0 
+      });
+    } else if (watchedGoldType === 'worked') {
+      // ✅ لو كان مصاغ وعياره ليس 24، نختار ضريبة 15%
+      if (standardTax) {
+        form.setFieldsValue({ 
+          tax_id: standardTax.id, 
+          tax_rate: Number(standardTax.rate) 
+        });
+      }
+    }
+  }, [watchedGoldType, watchedKaratId, options.karats, options.taxes, form, isKarat24]);
+
   const loadOptions = useCallback(async () => {
     try {
       const res = await itemsApi.meta()
@@ -190,21 +233,17 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
 
   const formContent = (
     <>
-
       <Spin spinning={loadingRecord}>
         <Form form={form} layout="vertical" dir="rtl" size="small">
-          <Row gutter={10}>
-            <Col xs={24} md={14}>
+          {/* ✅ إضافة align="stretch" لتساوي الكاردين */}
+          <Row gutter={10} align="stretch">
+            <Col xs={24} md={14} style={{ display: 'flex', flexDirection: 'column' }}>
               <Row gutter={6}>
                 <Col xs={24} md={10}>
                   <Form.Item label="الباركود" style={{ marginBottom: 6 }}>
                     <div className="barcode-input-wrap">
                       <Form.Item name="barcode" noStyle>
-                        <Input
-                          ref={barcodeRef}
-                          placeholder="تلقائياً"
-                          onBlur={handleBarcodeBlur}
-                        />
+                        <Input ref={barcodeRef} placeholder="تلقائياً" onBlur={handleBarcodeBlur} />
                       </Form.Item>
                       <Tooltip title="توليد جديد">
                         <Button size="small" icon={<ReloadOutlined />} onClick={fetchNextBarcode} />
@@ -217,11 +256,7 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
                 </Col>
                 <Col xs={24} md={14}>
                   <Form.Item name="category_id" label="المجموعة" rules={[{ required: true }]} style={{ marginBottom: 6 }}>
-                    <Select
-                      allowClear
-                      placeholder="اختر المجموعة"
-                      options={options.categories.map(c => ({ value: c.id, label: c.parent_id ? `— ${c.name}` : c.name }))}
-                    />
+                    <Select allowClear placeholder="اختر المجموعة" options={options.categories.map(c => ({ value: c.id, label: c.parent_id ? `— ${c.name}` : c.name }))} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -239,7 +274,7 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
                 </Col>
               </Row>
 
-              <div className="info-card">
+              <div className="info-card" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <div className="info-card-title">الأسعار والأجور</div>
 
                 <Row gutter={6}>
@@ -268,7 +303,8 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
                   </Col>
                 </Row>
 
-                <div className="totals-box">
+                {/* دفع المربع للأسفل لملء الفراغ */}
+                <div className="totals-box" style={{ marginTop: 'auto' }}>
                   <div className="total-item">
                     <span className="total-label">إجمالي البيع</span>
                     <span className="total-value green">{Number(totalSale).toFixed(2)}</span>
@@ -282,8 +318,8 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
               </div>
             </Col>
 
-            <Col xs={24} md={10}>
-              <div className="info-card">
+            <Col xs={24} md={10} style={{ display: 'flex', flexDirection: 'column' }}>
+              <div className="info-card" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <div className="info-card-title">النوع والتصنيف</div>
 
                 <Form.Item label="الضريبة" style={{ marginBottom: 6 }}>
@@ -293,6 +329,7 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
                         allowClear
                         placeholder="اختر الضريبة"
                         className="tax-select"
+                        disabled={watchedGoldType === 'pure' || watchedGoldType === 'scrap' || isKarat24(watchedKaratId)}
                         onChange={(taxId) => {
                           const tax = options.taxes.find(t => t.id === taxId)
                           form.setFieldValue('tax_rate', tax ? Number(tax.rate) : 0)
@@ -325,15 +362,17 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
                   </Col>
                   <Col xs={12}>
                     <Form.Item name="karat_id" label="العيار" style={{ marginBottom: 6 }}>
-                      <Select allowClear options={options.karats.map(k => ({
-                        value: k.id,
-                        label: `${k.name} `,
-                      }))} />
+                      <Select 
+                        allowClear 
+                        options={options.karats.map(k => ({ value: k.id, label: k.name }))} 
+                        disabled={watchedGoldType === 'pure' || watchedGoldType === 'scrap'} 
+                      />
                     </Form.Item>
                   </Col>
                 </Row>
 
-                <div className="status-row">
+                {/* دفع شريط الحالة للأسفل لملء الفراغ */}
+                <div className="status-row" style={{ marginTop: 'auto' }}>
                   <span className="status-label">الحالة:</span>
                   <Form.Item name="is_active" valuePropName="checked" noStyle>
                     <Switch checkedChildren="نشط" unCheckedChildren="موقوف" size="small" />
@@ -351,6 +390,19 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
               </div>
             </Col>
           </Row>
+
+          {/* ✅ زر الحفظ أصبح على اليمين (بسبب اتجاه RTL) */}
+          <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 20 }}>
+            <Button
+              type="primary"
+              icon={<SaveOutlined />}
+              loading={saving}
+              onClick={handleOk}
+              style={{ background: '#b8860b', borderColor: '#b8860b', width: '220px', height: '40px', fontSize: '15px', fontWeight: 'bold' }}
+            >
+              حفظ الصنف
+            </Button>
+          </div>
         </Form>
       </Spin>
 
@@ -382,22 +434,10 @@ export default function ItemForm({ open, onClose, item, onSaved }) {
         extra={
           <Space>
             <Button icon={<ArrowRightOutlined />} onClick={() => navigate('/items')}>رجوع</Button>
-
           </Space>
         }
       >
         {formContent}
-         <Space>
-            <Button
-              type="primary"
-              icon={<SaveOutlined />}
-              loading={saving}
-              onClick={handleOk}
-              style={{ background: '#b8860b', borderColor: '#b8860b' ,width:'200px', marginTop:20 }}
-            >
-              حفظ
-            </Button>
-          </Space>
       </Card>
     </div>
   )

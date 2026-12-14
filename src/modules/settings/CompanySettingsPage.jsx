@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import {
     Card,
-    Tabs,
+    Segmented,
     Form,
     Select,
     Input,
@@ -18,22 +18,11 @@ import {
 import {
     SaveOutlined,
     ReloadOutlined,
-    SettingOutlined,
-    BellOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import notify from '../../lib/notify.jsx'
 import { companySettingsApi } from './companySettingsApi.jsx'
 import { useAuth } from '../../contexts/AuthContext.jsx'
-
-const tabsStyles = {
-    root: { borderWidth: 2, borderStyle: 'none', padding: 8, marginBottom: 10 },
-    header: { backgroundColor: 'rgba(250, 228, 167, 0.96)' },
-    item: { fontWeight: 700, color: '#022325', padding: '6px 10px' },
-    indicator: { backgroundColor: 'rgba(77, 255, 126, 0.95)', height: 4 },
-    body: { backgroundColor: 'rgb(235, 254, 255)' },
-    content: { padding: 12 },
-}
 
 const toOptions = (list = [], extraLabel) =>
     list.map((item) => ({
@@ -49,7 +38,8 @@ export default function CompanySettingsPage() {
     const [form] = Form.useForm()
     const [loading, setLoading] = useState(false)
     const [saving, setSaving] = useState(false)
-    const [activeTab, setActiveTab] = useState('general')
+    const [activeTab, setActiveTab] = useState('general') // 'general' أو 'notifications'
+
     const [options, setOptions] = useState({
         branches: [],
         users: [],
@@ -422,34 +412,6 @@ export default function CompanySettingsPage() {
         </div>
     )
 
-    // =========================================================
-    // التبويبات
-    // =========================================================
-    const tabItems = [
-        {
-            key: 'general',
-            label: (
-                <span>
-                    <SettingOutlined style={{ marginLeft: 6 }} />
-                    الإعدادات العامة
-                </span>
-            ),
-            children: generalTabContent,
-            forceRender: true,
-        },
-        {
-            key: 'notifications',
-            label: (
-                <span>
-                    <BellOutlined style={{ marginLeft: 6 }} />
-                    الإشعارات والتنبيهات
-                </span>
-            ),
-            children: notificationsTabContent,
-            forceRender: true,
-        },
-    ]
-
     return (
         <div className="page-container-pad" dir="rtl">
             <Card
@@ -464,30 +426,45 @@ export default function CompanySettingsPage() {
             >
                 <Spin spinning={loading}>
                     <Form form={form} layout="vertical" dir="rtl">
-                        <Tabs
-                            direction="rtl"
-                            activeKey={activeTab}
-                            onChange={setActiveTab}
-                            items={tabItems}
-                            styles={tabsStyles}
-                        />
+                        {/* ✅ شريط التبويبات الجديد (مطابق لتسكيرات الذهب) */}
+                        <div style={{ padding: '4px', background: '#f8fafc', borderRadius: 12, marginBottom: 20 }}>
+                            <Segmented
+                                block
+                                size="large"
+                                value={activeTab}
+                                onChange={setActiveTab}
+                                options={[
+                                    { label: 'الإعدادات العامة', value: 'general' },
+                                    { label: 'الإشعارات والتنبيهات', value: 'notifications' }
+                                ]}
+                                style={{ fontWeight: 700 }}
+                            />
+                        </div>
+
+                        {/* عرض المحتوى بناءً على التاب المختار */}
+                        {activeTab === 'general' && generalTabContent}
+                        {activeTab === 'notifications' && notificationsTabContent}
                     </Form>
                 </Spin>
-                <Space>
-                    <Button
-                        type="primary"
-                        icon={<SaveOutlined />}
-                        loading={saving}
-                        onClick={handleSaveAll}
-                        style={{
-                            background: 'linear-gradient(135deg, #d4a017, #b8860b)',
-                            borderColor: '#b8860b',
-                            fontWeight: 700,
-                        }}
-                    >
-                        حفظ الإعدادات
-                    </Button>
-                </Space>
+                <div style={{ marginTop: 20 }}>
+                    <Space>
+                        <Button
+                            type="primary"
+                            icon={<SaveOutlined />}
+                            loading={saving}
+                            onClick={handleSaveAll}
+                            style={{
+                                background: 'linear-gradient(135deg, #d4a017, #b8860b)',
+                                borderColor: '#b8860b',
+                                fontWeight: 700,
+                                height: 40,
+                                padding: '0 30px'
+                            }}
+                        >
+                            حفظ الإعدادات
+                        </Button>
+                    </Space>
+                </div>
             </Card>
         </div>
     )

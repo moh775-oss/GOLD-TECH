@@ -58,6 +58,7 @@ export default function BanksPage() {
         </div>
         <DataTable
           title="إدارة البنوك"
+          printTitle="إدارة البنوك"
           columns={columns}
           data={data}
           loading={loading}

@@ -185,6 +185,7 @@ export default function PaymentVouchersPage() {
 
         <DataTable
           title="سندات الصرف"
+          printTitle="سندات الصرف"
           columns={columns}
           data={data}
           loading={loading}

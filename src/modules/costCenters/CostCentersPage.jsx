@@ -54,6 +54,7 @@ export default function CostCentersPage() {
         </div>
         <DataTable
           title="إدارة مراكز التكلفة"
+          printTitle="إدارة مراكز التكلفة"
           columns={columns}
           data={data}
           loading={loading}

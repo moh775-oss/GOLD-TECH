@@ -256,6 +256,7 @@ export default function SalesJewelryReport() {
 
         <DataTable
           title="مبيعات المصاغ"
+          printTitle="مبيعات المصاغ"
           columns={columns}
           data={data}
           loading={loading}

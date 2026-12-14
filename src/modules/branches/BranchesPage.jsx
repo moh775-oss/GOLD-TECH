@@ -51,6 +51,7 @@ export default function BranchesPage() {
         </div>
         <DataTable
           title="إدارة الفروع"
+          printTitle="إدارة الفروع"
           columns={columns}
           data={data}
           loading={loading}

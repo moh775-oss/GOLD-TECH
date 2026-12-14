@@ -50,7 +50,7 @@
 }
 
 .gc-tabs .ant-segmented {
-  background: #f1f5f9;
+
   border-radius: 12px;
   padding: 4px;
 }
@@ -62,11 +62,6 @@
   transition: all 0.25s ease;
 }
 
-.gc-tabs .ant-segmented-item-selected {
-  background: #fff !important;
-  color: #b8860b !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
 
 .gc-filters-row {
   margin-bottom: 16px;

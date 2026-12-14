@@ -190,6 +190,7 @@ export default function GoldOpeningBalancesPage() {
 
                 <DataTable
                     title="الرصيد الافتتاحي للذهب"
+                    printTitle="الرصيد الافتتاحي للذهب"
                     columns={columns}
                     data={data}
                     loading={loading}

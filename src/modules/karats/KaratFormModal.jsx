@@ -70,7 +70,12 @@ export default function KaratFormModal({ open, onClose, karat, onSaved }) {
         <Row gutter={10}>
           <Col xs={24} md={12}>
             <Form.Item name="name" label="اسم العيار" rules={[{ required: true }]}>
-              <Input placeholder="مثال: 24 أو 21 أو 925" />
+              <InputNumber
+                placeholder="مثال: 24 أو 21 أو 925"
+                style={{ width: '100%' }}
+                min={0}
+                precision={0}
+              />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>

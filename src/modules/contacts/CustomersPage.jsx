@@ -84,6 +84,7 @@ export default function CustomersPage() {
         </div>
         <DataTable
           title="إدارة العملاء"
+          printTitle="إدارة العملاء"
           columns={columns}
           data={data}
           loading={loading}

@@ -51,6 +51,7 @@ export default function CurrenciesPage() {
         </div>
         <DataTable
           title="إدارة العملات"
+          printTitle="إدارة العملات"
           columns={columns}
           data={data}
           loading={loading}
