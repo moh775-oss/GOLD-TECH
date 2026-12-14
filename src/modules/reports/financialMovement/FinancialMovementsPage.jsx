@@ -292,13 +292,49 @@ export default function FinancialMovementsPage() {
         trigger: 'item',
         formatter: (params) => `${params.name}: ${params.data?.meta ?? params.value} (${params.percent}%)`,
       },
-      legend: { bottom: 0, icon: 'circle', textStyle: { fontWeight: 700, color: '#475569' } },
+      legend: {
+        type: 'plain',
+        bottom: 0,
+        left: 'center',
+        width: '96%',
+        itemWidth: 10,
+        itemHeight: 10,
+        itemGap: 14,
+        icon: 'circle',
+        formatter: (name) => {
+          if (name.length > 6) {
+            const mid = Math.ceil(name.length / 2)
+            return `${name.slice(0, mid)}\n${name.slice(mid)}`
+          }
+          return name
+        },
+        textStyle: {
+          fontWeight: 700,
+          color: '#475569',
+          fontSize: 12,
+          lineHeight: 15,
+          overflow: 'none',
+        },
+      },
       series: [{
         type: 'pie',
-        radius: ['20%', '70%'],
-        center: ['50%', '45%'],
+        radius: ['18%', '64%'],
+        center: ['50%', '40%'],
         roseType: 'area',
         itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+        label: {
+          show: true,
+          formatter: '{b}',
+          fontWeight: 700,
+          fontSize: 11,
+          color: '#334155',
+          overflow: 'break',
+        },
+        labelLine: {
+          show: true,
+          length: 10,
+          length2: 8,
+        },
         data,
       }],
     }
@@ -406,13 +442,13 @@ export default function FinancialMovementsPage() {
           </Col>
           <Col xs={24} md={12} lg={8}>
             <Card bordered={false} className="fm-sub-card" title={<span className="fm-chart-card-title"><PieChartOutlined style={{ color: '#3b82f6' }} /> توزيع الأرصدة</span>}>
-              <EChartBox option={roseChartOption} height={320} />
+              <EChartBox option={roseChartOption} height={350} />
             </Card>
           </Col>
           <Col xs={24} lg={8}>
             <Card bordered={false} className="fm-sub-card" title={<span className="fm-chart-card-title"><SafetyCertificateOutlined style={{ color: '#8b5cf6' }} /> مؤشر صافي الحركة</span>}>
-              <div style={{ position: 'relative', height: 320 }}>
-                <EChartBox option={ringChartOption} height={320} />
+              <div style={{ position: 'relative', height: 350 }}>
+                <EChartBox option={ringChartOption} height={350} />
                 <div style={{ position: 'absolute', bottom: 42, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 13, fontWeight: 800, color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: 4, background: '#ecfdf5', padding: '4px 12px', borderRadius: 20 }}>
                     {formatCash(Math.abs(summary.net_balance || 0))} <RiyalIcon width={12} height={12} />
