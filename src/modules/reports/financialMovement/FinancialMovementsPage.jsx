@@ -315,14 +315,14 @@ export default function FinancialMovementsPage() {
           <Col xs={24} md={12}>
             <h2 style={{ margin: 0, fontWeight: 900, color: '#0f172a', fontSize: 22 }}>مركز الحركة المالية</h2>
             <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
-              نظرة شاملة على أرصدة الصناديق والعملاء والموردين والمخازن (ريال + ذهب عيار {defaultKarat})
-            </div>
+                نظرة شاملة على أرصدة الحركة المالية
+             </div>
           </Col>
           <Col xs={24} md={12} style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <DatePicker style={{ width: 140 }} value={filters.from ? dayjs(filters.from) : null} onChange={(d) => setFilters({ ...filters, from: d ? d.format('YYYY-MM-DD') : undefined })} />
             <span style={{ color: '#94a3b8' }}>إلى</span>
             <DatePicker style={{ width: 140 }} value={filters.to ? dayjs(filters.to) : null} onChange={(d) => setFilters({ ...filters, to: d ? d.format('YYYY-MM-DD') : undefined })} />
-            <Button type="primary" icon={<ReloadOutlined />} onClick={fetchDashboard} loading={loading} style={{ background: '#0f172a', borderColor: '#0f172a', borderRadius: 8, fontWeight: 700 }}>تحديث</Button>
+            {/* <Button type="primary" icon={<ReloadOutlined />} onClick={fetchDashboard} loading={loading} style={{ background: '#0f172a', borderColor: '#0f172a', borderRadius: 8, fontWeight: 700 }}>تحديث</Button> */}
           </Col>
         </Row>
         <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
