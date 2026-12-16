@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Card, Row, Col, Tag, Table, Button, DatePicker } from 'antd'
+import { Card, Row, Col, Tag, Table, DatePicker } from 'antd'
 import {
-  ReloadOutlined, SwapOutlined, ArrowDownOutlined, ArrowUpOutlined,
+  SwapOutlined, ArrowDownOutlined, ArrowUpOutlined,
   InboxOutlined, WalletOutlined, PieChartOutlined,
   SafetyCertificateOutlined, TrophyOutlined,
   TeamOutlined, TruckOutlined, ShopOutlined,
@@ -217,7 +217,7 @@ export default function FinancialMovementsPage() {
       return { title: { text: 'لا توجد بيانات', left: 'center', top: 'center', textStyle: { color: '#94a3b8', fontSize: 14, fontWeight: 600 } } }
     }
     return {
-      tooltip: { trigger: 'item', formatter: (params) => `${params.name}<br/>حجم الحركة: ${params.value.toLocaleString()}` },
+      tooltip: { trigger: 'item', formatter: (params) => `${params.name}<br/>حجم الحركة: ${formatCash(params.value)}` },
       polar: { radius: [30, '70%'], center: ['50%', '50%'] },
       angleAxis: {
         type: 'category',
@@ -242,7 +242,7 @@ export default function FinancialMovementsPage() {
       series: [{
         type: 'bar',
         data: top5.map((a, i) => ({
-          value: a.total_debit + a.total_credit,
+          value: Number(a.total_debit || 0) + Number(a.total_credit || 0),
           itemStyle: { color: CHART_COLORS[i], borderRadius: [0, 10, 10, 0], shadowBlur: 10, shadowColor: CHART_COLORS[i] + '66' },
         })),
         coordinateSystem: 'polar',
@@ -364,12 +364,12 @@ export default function FinancialMovementsPage() {
     { title: 'رقم الحساب', dataIndex: 'acc_no', align: 'center', width: 100, render: (v) => <Tag color="default" style={{ fontWeight: 700, borderRadius: 6 }}>{v}</Tag> },
     { title: 'اسم الحساب', dataIndex: 'name', align: 'right', render: (v) => <span style={{ fontWeight: 800 }}>{v}</span> },
     { title: 'النوع', dataIndex: 'type', align: 'center', width: 100, render: (v) => <Tag color={v === 'صندوق' ? 'blue' : v === 'عميل' ? 'purple' : v === 'مخزن' ? 'green' : 'orange'} style={{ borderRadius: 10, fontWeight: 700 }}>{v}</Tag> },
-    { title: 'مدين (دخل)', dataIndex: 'total_debit', align: 'center', width: 130, render: (v) => (v > 0 ? <span style={{ color: '#10b981', fontWeight: 800 }}>{Number(v).toLocaleString()}</span> : '') },
-    { title: 'دائن (خرج)', dataIndex: 'total_credit', align: 'center', width: 130, render: (v) => (v > 0 ? <span style={{ color: '#ef4444', fontWeight: 800 }}>{Number(v).toLocaleString()}</span> : '') },
-    { title: 'الرصيد', dataIndex: 'balance', align: 'center', width: 150, render: (v) => <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: v >= 0 ? '#1e293b' : '#ef4444', fontWeight: 900, background: v >= 0 ? '#f8fafc' : '#fef2f2', padding: '4px 10px', borderRadius: 8 }}>{Math.abs(v).toLocaleString()} <RiyalIcon width={12} height={12} /></div> },
-    { title: 'وزن مدين', dataIndex: 'total_weight_debit', align: 'center', width: 110, render: (v) => (v > 0 ? <span style={{ color: '#b45309', fontWeight: 800 }}>{Number(v).toFixed(3)}</span> : '') },
-    { title: 'وزن دائن', dataIndex: 'total_weight_credit', align: 'center', width: 110, render: (v) => (v > 0 ? <span style={{ color: '#9a3412', fontWeight: 800 }}>{Number(v).toFixed(3)}</span> : '') },
-    { title: 'رصيد الوزن', dataIndex: 'balance_weight', align: 'center', width: 120, render: (v) => <span style={{ fontWeight: 900, color: Number(v) >= 0 ? '#b45309' : '#dc2626' }}>{Number(v || 0).toFixed(3)} جم</span> },
+    { title: 'مدين (دخل)', dataIndex: 'total_debit', align: 'center', width: 130, render: (v) => (v > 0 ? <span style={{ color: '#10b981', fontWeight: 800 }}>{formatCash(v)}</span> : '') },
+    { title: 'دائن (خرج)', dataIndex: 'total_credit', align: 'center', width: 130, render: (v) => (v > 0 ? <span style={{ color: '#ef4444', fontWeight: 800 }}>{formatCash(v)}</span> : '') },
+    { title: 'الرصيد', dataIndex: 'balance', align: 'center', width: 150, render: (v) => <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: v >= 0 ? '#1e293b' : '#ef4444', fontWeight: 900, background: v >= 0 ? '#f8fafc' : '#fef2f2', padding: '4px 10px', borderRadius: 8 }}>{formatCash(Math.abs(v))} <RiyalIcon width={12} height={12} /></div> },
+    { title: 'وزن مدين', dataIndex: 'total_weight_debit', align: 'center', width: 110, render: (v) => (v > 0 ? <span style={{ color: '#b45309', fontWeight: 800 }}>{formatGold(v)}</span> : '') },
+    { title: 'وزن دائن', dataIndex: 'total_weight_credit', align: 'center', width: 110, render: (v) => (v > 0 ? <span style={{ color: '#9a3412', fontWeight: 800 }}>{formatGold(v)}</span> : '') },
+    { title: 'رصيد الوزن', dataIndex: 'balance_weight', align: 'center', width: 120, render: (v) => <span style={{ fontWeight: 900, color: Number(v) >= 0 ? '#b45309' : '#dc2626' }}>{formatGold(v)} جم</span> },
   ]
 
   const accentGreen = { bg1: '#ecfdf5', bg2: '#d1fae5', border: 'rgba(16,185,129,0.25)', shadow: 'rgba(16,185,129,0.14)', text: '#065f46' }
@@ -433,7 +433,7 @@ export default function FinancialMovementsPage() {
                       <span style={{ fontSize: 12, fontWeight: 700, color: '#475569', maxWidth: 110, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={acc.name}>{acc.name}</span>
                     </div>
                     <span style={{ fontSize: 12, fontWeight: 800, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 4 }}>
-                      {(acc.total_debit + acc.total_credit).toLocaleString()} <RiyalIcon width={12} height={12} />
+                      {formatCash(Number(acc.total_debit || 0) + Number(acc.total_credit || 0))} <RiyalIcon width={12} height={12} />
                     </span>
                   </div>
                 ))}
