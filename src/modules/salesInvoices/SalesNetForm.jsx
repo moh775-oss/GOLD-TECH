@@ -651,44 +651,44 @@ export default function SalesNetForm() {
   }
 
   const showSavedConfirm = (savedRow) => {
-    const confirmInstance = Modal.confirm({
-      centered: true,
-      closable: true,
-      maskClosable: false,
-      icon: <PrinterOutlined style={{ color: '#b8860b' }} />,
-      title: 'تم حفظ الفاتورة بنجاح',
-      content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة الفاتورة؟`,
-      footer: (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-          <Button
-            danger
-            type="primary"
-            onClick={() => confirmInstance.destroy()}
-          >
-            إغلاق
-          </Button>
-          <Button
-            onClick={() => {
-              confirmInstance.destroy()
-              navigate('/sales-net')
-            }}
-          >
-            القائمة
-          </Button>
-          <Button
-            type="primary"
-            style={{ background: '#b8860b', borderColor: '#b8860b' }}
-            onClick={() => {
-              confirmInstance.destroy()
-              triggerPrint(savedRow)
-            }}
-          >
-            طباعة
-          </Button>
-        </div>
-      ),
-    })
-  }
+  const confirmInstance = Modal.confirm({
+    centered: true,
+    closable: true,
+    maskClosable: false,
+    icon: <PrinterOutlined style={{ color: '#b8860b' }} />,
+    title: 'تم حفظ فاتورة مبيعات ذهب صافي',
+    content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة الفاتورة؟`,
+    footer: (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+        <Button
+          danger
+          type="primary"
+          onClick={() => confirmInstance.destroy()}
+        >
+          إغلاق
+        </Button>
+        <Button
+          onClick={() => {
+            confirmInstance.destroy()
+            navigate('/sales-net', { replace: true })
+          }}
+        >
+          القائمة
+        </Button>
+        <Button
+          type="primary"
+          style={{ background: '#b8860b', borderColor: '#b8860b' }}
+          onClick={() => {
+            confirmInstance.destroy()
+            triggerPrint(savedRow)
+          }}
+        >
+          طباعة
+        </Button>
+      </div>
+    ),
+  })
+}
 
   const handleSubmit = async () => {
     let values
@@ -755,16 +755,27 @@ export default function SalesNetForm() {
         : await salesInvoicesApi.netStore(payload)
 
       if (res.data?.success) {
-        const savedRow = res.data.data
-        notify.success(res.data.message || 'تم الحفظ')
-        resetFormAndTable({
-          storeId: values.store_id,
-          safeId: values.safe_id,
-          bankId: values.bank_id,
-          costCenterId: values.cost_center_id,
-        })
-        showSavedConfirm(savedRow)
-      } else {
+  const savedRow = res.data.data
+  notify.success(res.data.message || 'تم الحفظ')
+  if (isEdit) {
+    navigate('/sales-net', {
+      replace: true,
+      state: {
+        savedConfirmRow: savedRow,
+        invoiceTitle: 'تم حفظ تعديل فاتورة مبيعات ذهب صافي',
+        editPath: `/sales-net/edit/${id}`,
+      },
+    })
+    return
+  }
+  resetFormAndTable({
+    storeId: values.store_id,
+    safeId: values.safe_id,
+    bankId: values.bank_id,
+    costCenterId: values.cost_center_id,
+  })
+  showSavedConfirm(savedRow)
+}else {
         notify.error(res.data?.message || 'فشل الحفظ')
       }
     } catch (e) {

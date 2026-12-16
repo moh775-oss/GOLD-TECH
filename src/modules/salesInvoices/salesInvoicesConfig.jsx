@@ -1,5 +1,14 @@
-import { Tag, Dropdown, Button } from 'antd'
-import { EditOutlined, EyeOutlined, DeleteOutlined, MoreOutlined, PrinterOutlined } from '@ant-design/icons'
+import { Dropdown, Button, Tooltip } from 'antd'
+import {
+  EditOutlined,
+  EyeOutlined,
+  DeleteOutlined,
+  MoreOutlined,
+  PrinterOutlined,
+  RollbackOutlined,
+  CheckCircleOutlined,
+  SyncOutlined,
+} from '@ant-design/icons'
 import { RiyalIcon } from 'riyal/react'
 import { confirmDelete } from '../../lib/confirmDelete.jsx'
 
@@ -29,7 +38,44 @@ export const renderMoneyWithRiyal = (v, color = '#389e0d', bold = false) => (
   </span>
 )
 
-export function buildSalesColumns({ docName = 'فاتورة مبيعات', showMaking = true, onEdit, onDelete, onView, onPrint }) {
+export function resolveReturnPath(row) {
+  const gType = row?.gold_type
+  if (gType === 'pure') return `/sales-return-net/new?invoice_id=${row.id}`
+  if (gType === 'gold' || gType === 'scrap') return `/sales-return-gold/new?invoice_id=${row.id}`
+  return `/sales-return-jewelry/new?invoice_id=${row.id}`
+}
+
+export function getReturnState(row = {}) {
+  const returnedAmount = Number(row?.returned_amount ?? 0)
+  const returnedWeight = Number(row?.returned_weight ?? 0)
+  const returnedQty = Number(row?.returned_quantity ?? 0)
+  const returnsCount = Number(row?.returns_count ?? 0)
+
+  const totalAmount = Number(row?.total_amount ?? 0)
+  const totalWeight = Number(row?.total_weight ?? 0)
+  const totalQty = Number(row?.total_quantity ?? 0)
+
+  const isReturned = Boolean(
+    row?.is_returned ||
+    returnsCount > 0 ||
+    returnedWeight > 0 ||
+    returnedQty > 0 ||
+    returnedAmount > 0
+  )
+
+  const isFullReturn = Boolean(
+    row?.is_full_return ||
+    (isReturned && (
+      (totalWeight > 0 && returnedWeight >= totalWeight - 0.0001) ||
+      (totalQty > 0 && returnedQty >= totalQty - 0.0001) ||
+      (totalAmount > 0 && returnedAmount >= totalAmount - 0.01)
+    ))
+  )
+
+  return { isReturned, isFullReturn }
+}
+
+export function buildSalesColumns({ docName = 'فاتورة مبيعات', showMaking = true, onEdit, onDelete, onView, onPrint, onReturn }) {
   const cols = [
     {
       key: 'actions',
@@ -39,27 +85,50 @@ export function buildSalesColumns({ docName = 'فاتورة مبيعات', showM
       fixed: 'start',
       align: 'center',
       render: (_, row) => {
+        const { isReturned } = getReturnState(row)
+
         const handleDelete = () =>
           confirmDelete({ name: `${docName} رقم ${row.doc_no}`, onOk: () => onDelete(row) })
+
+        const returnMenuItem = isReturned
+          ? {
+              key: 'returned',
+              disabled: true,
+              icon: <CheckCircleOutlined style={{ color: '#16a34a', fontSize: 15 }} />,
+              label: <span style={{ color: '#16a34a', fontWeight: 700 }}>تم الإرجاع</span>,
+            }
+          : {
+              key: 'return',
+              icon: <RollbackOutlined style={{ color: '#b91c1c', fontSize: 15 }} />,
+              label: <span style={{ color: '#b91c1c', fontWeight: 700 }}>مرتجع</span>,
+              onClick: () => {
+                if (onReturn) {
+                  onReturn(row)
+                } else if (row?.id) {
+                  window.location.assign(resolveReturnPath(row))
+                }
+              },
+            }
 
         const menuItems = [
           {
             key: 'edit',
             icon: <EditOutlined style={{ color: '#197fdd', fontSize: 15 }} />,
             label: <span style={{ color: '#197fdd', fontWeight: 600 }}>تعديل</span>,
-            onClick: () => onEdit(row),
+            onClick: () => onEdit?.(row),
           },
           {
             key: 'view',
             icon: <EyeOutlined style={{ color: '#d4a017', fontSize: 15 }} />,
             label: <span style={{ color: '#b8860b', fontWeight: 600 }}>عرض</span>,
-            onClick: () => onView(row),
+            onClick: () => onView?.(row),
           },
+          returnMenuItem,
           {
             key: 'print',
             icon: <PrinterOutlined style={{ color: '#6b7280', fontSize: 15 }} />,
             label: <span style={{ fontWeight: 600 }}>طباعة</span>,
-            onClick: () => onPrint(row),
+            onClick: () => onPrint?.(row),
           },
           { type: 'divider' },
           {
@@ -97,10 +166,22 @@ export function buildSalesColumns({ docName = 'فاتورة مبيعات', showM
     {
       key: 'doc_no',
       label: 'رقم المستند',
-      width: 110,
+      width: 125,
       align: 'center',
       sortable: true,
-      render: (v) => <code style={{ color: '#b8860b', fontWeight: 700, fontSize: 12 }}>{v}</code>,
+      render: (v, row) => {
+        const { isFullReturn } = getReturnState(row)
+        return (
+          <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+            <code style={{ color: '#b8860b', fontWeight: 700, fontSize: 12 }}>{v}</code>
+            {isFullReturn && (
+              <Tooltip title="مرتجع كامل">
+                <SyncOutlined style={{ color: '#dc2626', fontSize: 13 }} />
+              </Tooltip>
+            )}
+          </span>
+        )
+      },
     },
     {
       key: 'doc_date',
@@ -157,16 +238,6 @@ export function buildSalesColumns({ docName = 'فاتورة مبيعات', showM
       align: 'center',
       render: (v) => renderMoneyWithRiyal(v, '#389e0d', true),
     },
-    // {
-    //   key: 'status',
-    //   label: 'الحالة',
-    //   width: 100,
-    //   align: 'center',
-    //   render: (v) => {
-    //     const st = STATUS_MAP[v] || { label: v || '—', color: 'default' }
-    //     return <Tag color={st.color} style={{ fontWeight: 700 }}>{st.label}</Tag>
-    //   },
-    // }
   )
 
   return cols

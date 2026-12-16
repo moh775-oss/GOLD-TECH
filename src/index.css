@@ -346,24 +346,6 @@ a:hover {
   line-height: 1.5 !important;
 }
 
-/* ===== Select في الـ Dark Mode ===== */
-.dark-mode .ant-select .ant-select-selector {
-  background: #131a2c !important;
-  border-color: #1f2a45 !important;
-  color: #e8ecf4 !important;
-}
-
-.dark-mode .ant-select-selection-item {
-  color: #e8ecf4 !important;
-}
-
-.dark-mode .ant-select-selection-placeholder {
-  color: #6b7280 !important;
-}
-
-.dark-mode .ant-select:hover .ant-select-selector {
-  border-color: #d4a017 !important;
-}
 
 /* ===================== DatePicker Dropdown ===================== */
 .ant-picker-dropdown {
@@ -842,7 +824,7 @@ a:hover {
 
 /* الخلفية الرمادية الفخمة للشريط بالكامل (تم تصغير الحشوة) */
 .ant-segmented {
-  background: #f8f9fa !important;
+  background: #fff3d4 !important;
   padding: 1px !important; /* ✅ تم تصغير المساحة */
   border-radius: 8px !important;
   border: 1px solid #e5e7eb !important;
@@ -866,12 +848,12 @@ a:hover {
 .ant-segmented-item-label {
   font-weight: 700 !important;
   font-size: 13px !important; /* ✅ تصغير الخط قليلاً */
-  color: #64748b !important;
+  color: #1d2e46 !important;
 }
 
 /* تأثير عند تمرير الماوس (لمسة ذهبية خفيفة) */
 .ant-segmented-item:hover:not(.ant-segmented-item-selected) {
-  background: rgba(184, 134, 11, 0.08) !important;
+  background: #fff3d4 !important;
 }
 
 .ant-segmented-item:hover:not(.ant-segmented-item-selected) .ant-segmented-item-label {
@@ -887,7 +869,7 @@ a:hover {
 
 /* ✅ لون الخط في الزر المختار يصبح أبيض */
 .ant-segmented-item-selected .ant-segmented-item-label {
-  color: #250c0c !important; 
+  color: #ffffff !important; 
   font-weight: 900 !important;
 }
 
@@ -937,5 +919,55 @@ a:hover {
   /* مساحة سفلية كي لا يغطي شريط الإجماليات المعلق آخر محتوى عند التمرير */
   .page-container-pad.has-sticky-totals {
     padding-bottom: 130px !important;
+  }
+}
+
+/* تنسيق عام آمن لـ Ant Design DatePicker + showTime في الجوال */
+@media (max-width: 576px) {
+  .ant-picker {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ant-picker-input > input {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+
+  .ant-picker-dropdown {
+    left: 6px !important;
+    right: 6px !important;
+    max-width: calc(100vw - 12px) !important;
+    direction: ltr;
+  }
+
+  .ant-picker-dropdown .ant-picker-panel-container {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .ant-picker-dropdown .ant-picker-panels {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .ant-picker-dropdown .ant-picker-time-panel {
+    width: auto;
+  }
+
+  .ant-picker-dropdown .ant-picker-time-panel-column {
+    width: 46px;
+  }
+
+  .ant-picker-dropdown .ant-picker-date-panel {
+    width: 210px;
+  }
+
+  .ant-picker-dropdown .ant-picker-cell {
+    padding: 2px 0;
+    min-width: 28px;
   }
 }

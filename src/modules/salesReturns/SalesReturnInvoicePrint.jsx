@@ -61,7 +61,6 @@ function buildZatcaTlvBase64({ sellerName, vatNumber, timestamp, totalWithVat, v
   return btoa(binary)
 }
 
-// ⬇️ العناوين بقت "مرتجع"
 const TYPE_CONFIG = {
   pure:   { title: 'فاتورة مرتجع مبيعات ذهب صافي', sideBadge: 'مرتجع مبيعات ذهب صافي' },
   worked: { title: 'فاتورة مرتجع مبيعات مصاغ',      sideBadge: 'مرتجع مبيعات مصاغ' },
@@ -398,7 +397,6 @@ export default function SalesReturnPrint({ open, onClose, payload }) {
       </div>
     `
 
-    // 🎨 الثيم تحول من ذهبي إلى أحمر نبيتي هادئ
     const extraStyles = `
       @page {
         size: A4 portrait;
@@ -523,7 +521,8 @@ export default function SalesReturnPrint({ open, onClose, payload }) {
       }
 
       .weights-pane {
-        width: 24%;
+        flex: 0 0 22%;
+        min-width: 165px;
         border-left: 1px solid rgba(185, 28, 28, 0.22);
         display: flex;
         flex-direction: column;
@@ -549,25 +548,29 @@ export default function SalesReturnPrint({ open, onClose, payload }) {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 6px;
         padding: 6px 10px;
         border-bottom: 1px solid rgba(185, 28, 28, 0.12);
-        font-size: 12px;
+        font-size: 11.5px;
         color: #374151;
       }
       .pane-line strong {
         color: #991b1b;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
       }
       .pane-badge {
         padding: 8px 10px;
         text-align: center;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 900;
         color: #991b1b;
         background: rgba(185, 28, 28, 0.07);
       }
 
       .totals-pane {
-        width: 56%;
+        flex: 1 1 auto;
+        min-width: 0;
         border-left: 1px solid rgba(185, 28, 28, 0.22);
         display: flex;
         flex-direction: column;
@@ -577,31 +580,38 @@ export default function SalesReturnPrint({ open, onClose, payload }) {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 6px 12px;
+        gap: 8px;
+        padding: 6px 10px;
         border-bottom: 1px solid rgba(185, 28, 28, 0.14);
-        font-size: 12.5px;
+        font-size: 12px;
       }
       .t-row .t-ar {
-        width: 44%;
+        flex: 1 1 auto;
+        min-width: 0;
         text-align: right;
         font-weight: 800;
         color: #1f2937;
       }
       .t-row .t-en {
-        width: 31%;
+        flex: 0 0 auto;
         text-align: left;
         font-weight: 700;
         color: #b91c1c;
-        font-size: 11px;
+        font-size: 10.5px;
+        white-space: nowrap;
       }
       .t-row .t-num {
-        width: 25%;
-        text-align: center;
+        flex: 0 0 auto;
+        min-width: 118px;
+        text-align: left;
         font-weight: 900;
-        font-size: 13px;
+        font-size: 12px;
         color: #111827;
         border-right: 1px solid rgba(185, 28, 28, 0.16);
         padding-right: 8px;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.2px;
       }
       .t-row.t-due {
         background: rgba(185, 28, 28, 0.08);
@@ -609,20 +619,21 @@ export default function SalesReturnPrint({ open, onClose, payload }) {
         color: #7f1d1d;
       }
       .t-row.t-due .t-num {
-        font-size: 15px;
+        font-size: 13px;
         color: #b91c1c;
       }
       .tafgeet-line {
         padding: 8px 12px;
         text-align: center;
-        font-size: 12.5px;
+        font-size: 12px;
         font-weight: 900;
         color: #7f1d1d;
         background: rgba(185, 28, 28, 0.035);
+        line-height: 1.5;
       }
 
       .qr-pane {
-        width: 20%;
+        flex: 0 0 150px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -630,8 +641,8 @@ export default function SalesReturnPrint({ open, onClose, payload }) {
         background: #ffffff;
       }
       .zatca-qr-img {
-        width: 128px;
-        height: 128px;
+        width: 124px;
+        height: 124px;
         object-fit: contain;
         display: block;
       }

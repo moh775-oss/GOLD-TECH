@@ -68,9 +68,8 @@ export default function SalesReturnNetReport() {
         <Row gutter={[8, 8]} style={{ marginBottom: 16 }}>
           <Col xs={12} md={6}><Select allowClear showSearch optionFilterProp="label" placeholder="العميل" style={{ width: '100%' }} value={filters.contact_id} onChange={(v) => setFilters({ ...filters, contact_id: v })} options={contacts.map((c) => ({ value: c.id, label: c.name }))} /></Col>
           <Col xs={12} md={6}><Select allowClear placeholder="المخزن" style={{ width: '100%' }} value={filters.store_id} onChange={(v) => setFilters({ ...filters, store_id: v })} options={stores.map((s) => ({ value: s.id, label: s.name }))} /></Col>
-          <Col xs={12} md={4}><DatePicker style={{ width: '100%' }} value={filters.from_date ? dayjs(filters.from_date) : null} onChange={(d) => setFilters({ ...filters, from_date: d ? d.format('YYYY-MM-DD') : undefined })} /></Col>
-          <Col xs={12} md={4}><DatePicker style={{ width: '100%' }} value={filters.to_date ? dayjs(filters.to_date) : null} onChange={(d) => setFilters({ ...filters, to_date: d ? d.format('YYYY-MM-DD') : undefined })} /></Col>
-          <Col xs={24} md={4}><Button icon={<ClearOutlined />} onClick={() => setFilters({ branch_id: session?.branch_id, from_date: today.startOf('month').format('YYYY-MM-DD'), to_date: today.format('YYYY-MM-DD') })} block danger>مسح</Button></Col>
+          <Col xs={12} md={6}><DatePicker style={{ width: '100%' }} value={filters.from_date ? dayjs(filters.from_date) : null} onChange={(d) => setFilters({ ...filters, from_date: d ? d.format('YYYY-MM-DD') : undefined })} /></Col>
+          <Col xs={12} md={6}><DatePicker style={{ width: '100%' }} value={filters.to_date ? dayjs(filters.to_date) : null} onChange={(d) => setFilters({ ...filters, to_date: d ? d.format('YYYY-MM-DD') : undefined })} /></Col>
         </Row>
         <Row gutter={[10, 10]} style={{ marginBottom: 18 }}>
           <Col xs={12} md={8}><div style={{ background: '#fffdf6', border: '1px solid #e6c35c', padding: 10, borderRadius: 8 }}><span style={{ fontSize: 12, color: '#555' }}>إجمالي الوزن</span><div style={{ fontSize: 17, fontWeight: 900, color: '#b8860b' }}>{fmtWeight(summary?.total_weight)} جم</div></div></Col>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Card, Form, Input, InputNumber, Select, Row, Col, DatePicker, Button, Space, Tooltip, Modal } from 'antd'
-import { SaveOutlined, ArrowRightOutlined, UserAddOutlined, GoldOutlined, PrinterOutlined, RollbackOutlined } from '@ant-design/icons'
+import { Card, Form, Input, InputNumber, Select, Row, Col, DatePicker, Button, Space, Tooltip, Modal, Alert } from 'antd'
+import { SaveOutlined, ArrowRightOutlined, UserAddOutlined, PrinterOutlined, RollbackOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import { RiyalIcon } from 'riyal/react'
 import dayjs from 'dayjs'
 import ContactFormModal from '../contacts/ContactFormModal.jsx'
@@ -10,7 +10,10 @@ import notify from '../../lib/notify.jsx'
 import api from '../../lib/api.js'
 import { useAuth } from '../../contexts/AuthContext.jsx'
 import { salesReturnsApi } from './salesReturnsApi.jsx'
+import { useSourceInvoice, computeRemaining, pickDetailWeight } from './useSourceInvoice.jsx'
 import '../../styles/invoice-layout.css'
+
+const GOLD_TYPE = 'gold'
 
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0 }
 const r2 = (v) => Number(n(v).toFixed(2))
@@ -43,11 +46,18 @@ const pickItemPrice = (item) => {
   return null
 }
 
+const mergeOptionById = (list, entity) => {
+  if (!entity?.id) return list
+  if (list.some((x) => String(x.id) === String(entity.id))) return list
+  return [entity, ...list]
+}
+
 export default function SalesReturnGoldForm() {
   const { session } = useAuth()
   const navigate = useNavigate()
   const { id } = useParams()
   const isEdit = Boolean(id)
+
   const [form] = Form.useForm()
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -55,6 +65,7 @@ export default function SalesReturnGoldForm() {
   const [printOpen, setPrintOpen] = useState(false)
   const [printingPayload, setPrintingPayload] = useState(null)
   const [entryErrors, setEntryErrors] = useState({})
+
   const [contacts, setContacts] = useState([])
   const [stores, setStores] = useState([])
   const [safes, setSafes] = useState([])
@@ -62,6 +73,18 @@ export default function SalesReturnGoldForm() {
   const [karats, setKarats] = useState([])
   const [defaultItemId, setDefaultItemId] = useState(session?.default_item_id ?? null)
   const [defaultGramPrice, setDefaultGramPrice] = useState(null)
+
+  const {
+    invoiceId: sourceInvoiceId,
+    isFromInvoice,
+    sourceInvoice,
+    returnedSummary,
+    loading: sourceLoading,
+  } = useSourceInvoice('gold', { enabled: !isEdit })
+
+  const [sourceAppliedForId, setSourceAppliedForId] = useState(null)
+  const [allFullyReturned, setAllFullyReturned] = useState(false)
+
   const [entry, setEntry] = useState({
     item_id: session?.default_item_id ?? null,
     original_weight: null,
@@ -70,7 +93,11 @@ export default function SalesReturnGoldForm() {
     gram_price: null,
     line_total: null,
     is_manual_net: false,
+    source_detail_id: null,
+    remaining_weight: null,
+    remaining_qty: null,
   })
+
   const paymentMethod = Form.useWatch('payment_method', form)
   const sessionKaratId = session?.default_karat_id ?? null
   const isCashPayment = paymentMethod === 'cash'
@@ -113,6 +140,9 @@ export default function SalesReturnGoldForm() {
       gram_price: defaultGramPrice ?? null,
       line_total: null,
       is_manual_net: false,
+      source_detail_id: null,
+      remaining_weight: null,
+      remaining_qty: null,
     })
   }
 
@@ -126,39 +156,118 @@ export default function SalesReturnGoldForm() {
       const fStores = d.stores || []
       const fSafes = d.safes || []
       const fBanks = d.banks || []
-      setContacts(d.contacts || [])
-      setStores(fStores)
-      setSafes(fSafes)
-      setBanks(fBanks)
-      setKarats(fKarats)
-      const defStore = session?.default_scrap_store_id ?? session?.default_store_id ?? fStores[0]?.id ?? null
-      const defSafe = session?.default_safe_id ?? fSafes[0]?.id ?? null
-      const defBank = session?.default_bank_id ?? fBanks[0]?.id ?? null
-      const defKarat = session?.default_karat_id ?? fKarats[0]?.id ?? null
+
+      setContacts((prev) => d.contacts || prev)
+      setStores((prev) => fStores.length ? fStores : prev)
+      setSafes((prev) => fSafes.length ? fSafes : prev)
+      setBanks((prev) => fBanks.length ? fBanks : prev)
+      setKarats((prev) => fKarats.length ? fKarats : prev)
+
       const firstItem = fItems.find((i) => i.id === session?.default_item_id) || fItems[0] || null
       const chosenItemId = firstItem?.id ?? null
       const basePrice = firstItem ? pickItemPrice(firstItem) : null
       setDefaultItemId(chosenItemId)
       setDefaultGramPrice(basePrice)
-      form.setFieldsValue({ doc_date: dayjs(), contact_id: session?.default_customer_id ?? undefined, store_id: defStore, safe_id: defSafe, bank_id: defBank, payment_method: 'cash' })
-      setEntry((prev) => ({ ...prev, item_id: chosenItemId, karat_id: firstItem?.karat_id ?? defKarat, gram_price: basePrice }))
-      if (chosenItemId) {
-        api.get(`/items/${chosenItemId}/details`, { params: { default_karat_id: defKarat } }).then((dres) => {
-          if (!dres.data?.success || !dres.data?.data) return
-          const detail = dres.data.data
-          const price = pickItemPrice(detail) ?? basePrice
-          setDefaultGramPrice(price)
-          setEntry((prev) => {
-            const w = n(prev.original_weight)
-            const net = n(prev.line_total)
-            if (prev.is_manual_net && net > 0 && w > 0) return { ...prev, item_id: chosenItemId, gram_price: Number((net / w).toFixed(4)) }
-            return { ...prev, item_id: chosenItemId, gram_price: prev.gram_price !== null ? prev.gram_price : price }
-          })
-        }).catch(() => {})
+
+      if (!isFromInvoice) {
+        const defStore = session?.default_scrap_store_id ?? session?.default_store_id ?? fStores[0]?.id ?? null
+        const defSafe = session?.default_safe_id ?? fSafes[0]?.id ?? null
+        const defBank = session?.default_bank_id ?? fBanks[0]?.id ?? null
+        const defKarat = session?.default_karat_id ?? fKarats[0]?.id ?? null
+
+        form.setFieldsValue({
+          doc_date: dayjs(),
+          contact_id: session?.default_customer_id ?? undefined,
+          store_id: defStore,
+          safe_id: defSafe,
+          bank_id: defBank,
+          payment_method: 'cash',
+        })
+        setEntry((prev) => ({
+          ...prev,
+          item_id: chosenItemId,
+          karat_id: firstItem?.karat_id ?? defKarat,
+          gram_price: basePrice,
+        }))
+
+        if (chosenItemId) {
+          api.get(`/items/${chosenItemId}/details`, { params: { default_karat_id: defKarat } }).then((dres) => {
+            if (!dres.data?.success || !dres.data?.data) return
+            const detail = dres.data.data
+            const price = pickItemPrice(detail) ?? basePrice
+            setDefaultGramPrice(price)
+            setEntry((prev) => {
+              const w = n(prev.original_weight)
+              const net = n(prev.line_total)
+              if (prev.is_manual_net && net > 0 && w > 0) return { ...prev, item_id: chosenItemId, gram_price: Number((net / w).toFixed(4)) }
+              return { ...prev, item_id: chosenItemId, gram_price: prev.gram_price !== null ? prev.gram_price : price }
+            })
+          }).catch(() => {})
+        }
       }
     }).catch(() => notify.error('فشل جلب بيانات النموذج'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEdit])
+  }, [isEdit, isFromInvoice])
+
+  useEffect(() => {
+    if (!isFromInvoice || !sourceInvoice) return
+    const key = String(sourceInvoice.id ?? sourceInvoiceId)
+    if (sourceAppliedForId === key) return
+
+    const inv = sourceInvoice
+    const details = Array.isArray(inv.details) ? inv.details : []
+
+    if (inv.contact) setContacts((prev) => mergeOptionById(prev, inv.contact))
+    if (inv.store) setStores((prev) => mergeOptionById(prev, inv.store))
+    if (inv.safe) setSafes((prev) => mergeOptionById(prev, inv.safe))
+    if (inv.bank) setBanks((prev) => mergeOptionById(prev, inv.bank))
+
+    form.setFieldsValue({
+      contact_id: inv.contact_id ?? inv.contact?.id ?? undefined,
+      doc_date: inv.doc_date ? dayjs(inv.doc_date) : dayjs(),
+      store_id: inv.store_id ?? inv.store?.id ?? null,
+      safe_id: inv.safe_id ?? inv.safe?.id ?? null,
+      bank_id: inv.bank_id ?? inv.bank?.id ?? null,
+      payment_method: inv.payment_method || 'cash',
+      reference_no: inv.doc_no ? `مرتجع فاتورة ${inv.doc_no}` : undefined,
+      notes: inv.notes || undefined,
+    })
+
+    const activeDetails = details
+      .map((det) => ({ det, rem: computeRemaining(det, returnedSummary[det.id]) }))
+      .filter(({ rem }) => !rem.isFullyReturned)
+
+    if (details.length > 0 && activeDetails.length === 0) {
+      setAllFullyReturned(true)
+      setSourceAppliedForId(key)
+      return
+    }
+
+    setAllFullyReturned(false)
+    const first = activeDetails[0]
+    if (first) {
+      const { det, rem } = first
+      const w = rem.remainingWeight > 0 ? rem.remainingWeight : pickDetailWeight(det)
+      const q = rem.remainingQty > 0 ? rem.remainingQty : toIntQty(det.quantity)
+      const gp = n(det.gram_price) || (w > 0 ? Number((n(det.price_before_tax || det.net_amount) / w).toFixed(4)) : 0)
+      const net = w > 0 && gp > 0 ? r2(w * gp) : r2(det.net_amount ?? det.price_with_tax)
+
+      setEntry({
+        item_id: det.item_id ?? defaultItemId ?? null,
+        original_weight: w > 0 ? r3(w) : null,
+        karat_id: det.karat_id ?? null,
+        quantity: q,
+        gram_price: gp > 0 ? gp : null,
+        line_total: net > 0 ? net : null,
+        is_manual_net: false,
+        source_detail_id: det.id,
+        remaining_weight: rem.remainingWeight,
+        remaining_qty: rem.remainingQty,
+      })
+    }
+
+    setSourceAppliedForId(key)
+  }, [isFromInvoice, sourceInvoice, sourceInvoiceId, returnedSummary, sourceAppliedForId, form, defaultItemId])
 
   useEffect(() => {
     if (!isEdit) return
@@ -179,9 +288,20 @@ export default function SalesReturnGoldForm() {
       const firstDet = (inv.details || [])[0]
       if (firstDet) {
         const w = n(firstDet.original_weight ?? firstDet.weight)
-        const net = firstDet.line_total !== undefined && firstDet.line_total !== null ? n(firstDet.line_total) : null
+        const net = firstDet.net_amount ?? firstDet.price_with_tax ?? firstDet.line_total ?? null
         const pr = n(firstDet.gram_price)
-        setEntry({ item_id: firstDet.item_id ?? fallbackItemId, original_weight: w > 0 ? w : null, karat_id: firstDet.karat_id ?? session?.default_karat_id ?? null, quantity: toIntQty(firstDet.quantity), gram_price: pr > 0 ? pr : null, line_total: net && net > 0 ? net : null, is_manual_net: false })
+        setEntry({
+          item_id: firstDet.item_id ?? fallbackItemId,
+          original_weight: w > 0 ? w : null,
+          karat_id: firstDet.karat_id ?? session?.default_karat_id ?? null,
+          quantity: toIntQty(firstDet.quantity),
+          gram_price: pr > 0 ? pr : null,
+          line_total: net !== null && n(net) > 0 ? n(net) : null,
+          is_manual_net: false,
+          source_detail_id: firstDet.source_detail_id ?? null,
+          remaining_weight: null,
+          remaining_qty: null,
+        })
       }
     }).catch(() => notify.error('فشل جلب بيانات المرتجع')).finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -210,8 +330,8 @@ export default function SalesReturnGoldForm() {
     Object.keys(patch).forEach((k) => clearEntryError(k))
     setEntry((prev) => {
       const updated = { ...prev, ...patch }
-      if ('quantity' in patch) updated.quantity = toIntQty(patch.quantity)
-      if ('gram_price' in patch) {
+      if ('quantity' in patch && !isFromInvoice) updated.quantity = toIntQty(patch.quantity)
+      if ('gram_price' in patch && !isFromInvoice) {
         updated.is_manual_net = false
         const pr = patch.gram_price !== null && patch.gram_price !== undefined && patch.gram_price !== '' ? n(patch.gram_price) : null
         updated.gram_price = pr
@@ -222,7 +342,11 @@ export default function SalesReturnGoldForm() {
       if ('original_weight' in patch) {
         const w = patch.original_weight !== null && patch.original_weight !== undefined && patch.original_weight !== '' ? n(patch.original_weight) : null
         updated.original_weight = w
-        if (w && w > 0) {
+        if (isFromInvoice) {
+          updated.is_manual_net = false
+          const gp = n(updated.gram_price)
+          updated.line_total = w && w > 0 && gp > 0 ? Number((w * gp).toFixed(2)) : null
+        } else if (w && w > 0) {
           if (updated.is_manual_net && updated.line_total !== null && updated.line_total !== undefined && n(updated.line_total) > 0) updated.gram_price = Number((n(updated.line_total) / w).toFixed(4))
           else if (updated.gram_price !== null && n(updated.gram_price) > 0) updated.line_total = Number((w * n(updated.gram_price)).toFixed(2))
           else if (defaultGramPrice !== null && defaultGramPrice > 0) { updated.gram_price = defaultGramPrice; updated.line_total = Number((w * defaultGramPrice).toFixed(2)) }
@@ -233,6 +357,7 @@ export default function SalesReturnGoldForm() {
   }
 
   const handleNetChange = (v) => {
+    if (isFromInvoice) return
     clearEntryError('netTotal')
     clearEntryError('gram_price')
     const parsed = v === null || v === undefined || String(v).trim() === '' ? null : n(v)
@@ -249,8 +374,27 @@ export default function SalesReturnGoldForm() {
     if (!Number.isInteger(Number(entry.quantity)) || Number(entry.quantity) < 1) errs.quantity = true
     if (n(entry.original_weight) <= 0) errs.original_weight = true
     if (n(summary.netTotal) <= 0) errs.netTotal = true
+
+    if (isFromInvoice) {
+      if (entry.remaining_weight != null && n(entry.original_weight) > n(entry.remaining_weight) + 0.0001) {
+        errs.original_weight = true
+        notify.error(`الوزن المدخل يتجاوز الوزن المتبقي (${fmtW(entry.remaining_weight)} جم)`)
+        setEntryErrors(errs)
+        return false
+      }
+      if (entry.remaining_qty != null && toIntQty(entry.quantity) > n(entry.remaining_qty)) {
+        errs.quantity = true
+        notify.error(`العدد المدخل يتجاوز العدد المتبقي (${entry.remaining_qty})`)
+        setEntryErrors(errs)
+        return false
+      }
+    }
+
     setEntryErrors(errs)
-    if (Object.keys(errs).length > 0) { notify.error('يرجى إدخال الوزن والعدد الصحيح والصافي بشكل صحيح'); return false }
+    if (Object.keys(errs).length > 0) {
+      notify.error('يرجى إدخال الوزن والعدد الصحيح والصافي بشكل صحيح')
+      return false
+    }
     return true
   }
 
@@ -269,14 +413,32 @@ export default function SalesReturnGoldForm() {
       centered: true,
       closable: true,
       maskClosable: false,
-      icon: <PrinterOutlined style={{ color: '#b8860b' }} />,
-      title: 'تم حفظ المرتجع بنجاح',
-      content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة المستند؟`,
+      icon: <PrinterOutlined style={{ color: '#b91c1c' }} />,
+      title: 'تم حفظ مرتجع الذهب بنجاح',
+      content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة المرتجع؟`,
       footer: (
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-          <Button danger type="primary" onClick={() => confirmInstance.destroy()}>إغلاق</Button>
-          <Button onClick={() => { confirmInstance.destroy(); navigate('/sales-return-gold') }}>القائمة</Button>
-          <Button type="primary" style={{ background: '#b8860b', borderColor: '#b8860b' }} onClick={() => { confirmInstance.destroy(); triggerPrint(savedRow) }}>طباعة</Button>
+          <Button danger type="primary" onClick={() => confirmInstance.destroy()}>
+            إغلاق
+          </Button>
+          <Button
+            onClick={() => {
+              confirmInstance.destroy()
+              navigate('/sales-return-gold')
+            }}
+          >
+            القائمة
+          </Button>
+          <Button
+            type="primary"
+            style={{ background: '#b91c1c', borderColor: '#b91c1c' }}
+            onClick={() => {
+              confirmInstance.destroy()
+              triggerPrint(savedRow)
+            }}
+          >
+            طباعة
+          </Button>
         </div>
       ),
     })
@@ -306,7 +468,8 @@ export default function SalesReturnGoldForm() {
         price_after_discount: net,
         price_with_tax: net,
         doc_date: values.doc_date ? values.doc_date.format('YYYY-MM-DD HH:mm') : dayjs().format('YYYY-MM-DD HH:mm'),
-        gold_type: 'gold',
+        gold_type: GOLD_TYPE,
+        source_invoice_id: isFromInvoice ? (sourceInvoice?.id ?? Number(sourceInvoiceId)) : undefined,
         total_weight: summary.grossWeight,
         total_quantity: toIntQty(entry.quantity),
         total_original_weight: summary.grossWeight,
@@ -318,7 +481,8 @@ export default function SalesReturnGoldForm() {
           store_id: values.store_id ?? null,
           item_id: entry.item_id ?? defaultItemId ?? null,
           karat_id: entry.karat_id ?? null,
-          gold_type: 'gold',
+          gold_type: GOLD_TYPE,
+          source_detail_id: entry.source_detail_id ?? null,
           quantity: toIntQty(entry.quantity),
           weight: w,
           original_weight: w,
@@ -339,7 +503,15 @@ export default function SalesReturnGoldForm() {
       if (res.data?.success) {
         const savedRow = res.data.data
         notify.success(res.data.message || 'تم الحفظ')
-        resetFormAndEntry({ storeId: values.store_id, safeId: values.safe_id, bankId: values.bank_id, karatId: entry.karat_id })
+        navigate('/sales-return-gold', { replace: true })
+        if (!isFromInvoice) {
+          resetFormAndEntry({
+            storeId: values.store_id,
+            safeId: values.safe_id,
+            bankId: values.bank_id,
+            karatId: entry.karat_id,
+          })
+        }
         showSavedConfirm(savedRow)
       } else notify.error(res.data?.message || 'فشل الحفظ')
     } catch (e) { notify.error(e.response?.data?.message || 'فشل الحفظ') } finally { setSaving(false) }
@@ -353,21 +525,51 @@ export default function SalesReturnGoldForm() {
 
   return (
     <div className="invoice-page-shell invoice-bottom-dock-layout" style={{ background: '#ffffff' }}>
-      <Card size="small" style={{ background: '#ffffff' }} title={<span><RollbackOutlined style={{ color: '#b8860b', marginLeft: 8 }} />{isEdit ? 'تعديل مرتجع ذهب' : 'مرتجع ذهب'}</span>} extra={<Space><Button size="small" icon={<ArrowRightOutlined />} onClick={() => navigate('/sales-return-gold')}>رجوع</Button></Space>}>
-        <Form form={form} layout="horizontal" dir="rtl" labelAlign="right" colon={false} disabled={loading} className="premium-invoice-form">
+      <Card
+        size="small"
+        style={{ background: '#ffffff' }}
+        title={
+          <span>
+            <RollbackOutlined style={{ color: '#b91c1c', marginLeft: 8 }} />
+            {isEdit
+              ? 'تعديل مرتجع ذهب'
+              : (isFromInvoice ? `مرتجع ذهب — فاتورة ${sourceInvoice?.doc_no || sourceInvoiceId || ''}` : 'مرتجع ذهب')}
+          </span>
+        }
+        extra={<Space><Button size="small" icon={<ArrowRightOutlined />} onClick={() => navigate('/sales-return-gold')}>رجوع</Button></Space>}
+      >
+        {allFullyReturned && (
+          <Alert
+            type="success"
+            showIcon
+            icon={<CheckCircleOutlined />}
+            message="تم الارجاع الكامل لهذه الفاتورة"
+            description="تم ارجاع كامل الوزن والكمية لهذه الفاتورة. لا يمكن إنشاء مرتجع جديد لها."
+            style={{ marginBottom: 12 }}
+          />
+        )}
+
+        <Form form={form} layout="horizontal" dir="rtl" labelAlign="right" colon={false} disabled={loading || sourceLoading || allFullyReturned} className="premium-invoice-form">
           <Row gutter={[12, 12]}>
             <Col xs={24} lg={8}>
               <Card size="small" className="premium-card" style={{ height: '100%', background: '#ffffff' }}>
                 <Form.Item label="العميل" required>
                   <Space.Compact style={{ width: '100%' }}>
                     <Form.Item name="contact_id" noStyle rules={[{ required: true, message: 'مطلوب' }]}>
-                      <Select size="small" allowClear showSearch optionFilterProp="label" placeholder="اختر العميل" style={{ width: '100%' }} options={contacts.map((c) => ({ value: c.id, label: c.name }))} />
+                      <Select
+                        size="small" allowClear showSearch optionFilterProp="label"
+                        placeholder="اختر العميل" disabled={isFromInvoice}
+                        style={{ width: '100%' }}
+                        options={contacts.map((c) => ({ value: c.id, label: c.name }))}
+                      />
                     </Form.Item>
-                    <Tooltip title="إضافة عميل"><Button size="small" icon={<UserAddOutlined />} onClick={() => setCustomerModalOpen(true)} /></Tooltip>
+                    {!isFromInvoice && (
+                      <Tooltip title="إضافة عميل"><Button size="small" icon={<UserAddOutlined />} onClick={() => setCustomerModalOpen(true)} /></Tooltip>
+                    )}
                   </Space.Compact>
                 </Form.Item>
                 <Form.Item name="store_id" label="خزينة الذهب" rules={[{ required: true, message: 'مطلوب' }]}>
-                  <Select size="small" allowClear placeholder="اختر الخزينة" options={stores.map((s) => ({ value: s.id, label: s.name }))} />
+                  <Select size="small" allowClear placeholder="اختر الخزينة" disabled={isFromInvoice} options={stores.map((s) => ({ value: s.id, label: s.name }))} />
                 </Form.Item>
                 <Form.Item name="safe_id" label="صندوق نقدية" rules={[{ required: isCashPayment, message: 'مطلوب' }]} style={{ marginBottom: 0 }}>
                   <Select size="small" allowClear disabled={isBankPayment} placeholder="اختر الصندوق" options={safes.map((s) => ({ value: s.id, label: s.name }))} />
@@ -386,36 +588,84 @@ export default function SalesReturnGoldForm() {
               </Card>
             </Col>
           </Row>
-          <Card size="small" className="premium-card" style={{ marginTop: 14, background: '#fffdf5', border: '1.5px solid #e2c265', borderRadius: 12, padding: '6px 4px' }} title={<span style={{ fontWeight: 800, color: '#6b4f05', fontSize: 15.5 }}><RollbackOutlined style={{ color: '#b8860b', marginLeft: 6 }} />تفاصيل الذهب والمبلغ</span>}>
+          <Card
+            size="small"
+            className="premium-card"
+            style={{ marginTop: 14, background: '#fff8f8', border: '1.5px solid #f5b5b5', borderRadius: 12, padding: '6px 4px' }}
+            title={
+              <span style={{ fontWeight: 800, color: '#881313', fontSize: 15.5 }}>
+                <RollbackOutlined style={{ color: '#b91c1c', marginLeft: 6 }} />
+                تفاصيل الذهب المرتجع والمبلغ
+                {isFromInvoice && entry.remaining_weight != null && (
+                  <span style={{ marginRight: 10, fontSize: 13, color: '#b91c1c', fontWeight: 700 }}>
+                    (المتبقي المتاح للإرجاع: {fmtW(entry.remaining_weight)} جم)
+                  </span>
+                )}
+              </span>
+            }
+          >
             <Row gutter={[14, 14]} align="middle">
               <Col xs={12} sm={8} md={5}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <label style={{ fontSize: 14.5, fontWeight: 800, color: '#4a3b10' }}>الوزن (جرام) <span style={{ color: '#ff4d4f' }}>*</span></label>
-                  <InputNumber size="large" min={0} step={0.001} placeholder="0.000" value={entry.original_weight} status={entryErrors.original_weight ? 'error' : undefined} {...freeNumProps} onChange={(v) => updateEntry({ original_weight: v })} style={{ width: '100%', fontWeight: 800, fontSize: 16, borderColor: entryErrors.original_weight ? '#ff4d4f' : '#d4af37' }} />
+                  <label style={{ fontSize: 14.5, fontWeight: 800, color: '#5c1414' }}>الوزن (جرام) <span style={{ color: '#ff4d4f' }}>*</span></label>
+                  <InputNumber
+                    size="large" min={0}
+                    max={isFromInvoice && entry.remaining_weight != null ? r3(entry.remaining_weight) : undefined}
+                    step={0.001} placeholder="0.000" value={entry.original_weight}
+                    status={entryErrors.original_weight ? 'error' : undefined}
+                    {...freeNumProps}
+                    onChange={(v) => updateEntry({ original_weight: v })}
+                    style={{ width: '100%', fontWeight: 800, fontSize: 16, borderColor: entryErrors.original_weight ? '#ff4d4f' : '#e08282' }}
+                  />
                 </div>
               </Col>
               <Col xs={12} sm={8} md={4}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <label style={{ fontSize: 14.5, fontWeight: 800, color: '#4a3b10' }}>العيار</label>
-                  <Select size="small" allowClear placeholder="العيار" value={entry.karat_id} options={karats.map((k) => ({ value: k.id, label: k.name }))} onChange={(v) => updateEntry({ karat_id: v })} style={{ width: '100%' }} />
+                  <label style={{ fontSize: 14.5, fontWeight: 800, color: '#5c1414' }}>العيار</label>
+                  <Select size="small" allowClear placeholder="العيار" disabled={isFromInvoice} value={entry.karat_id} options={karats.map((k) => ({ value: k.id, label: k.name }))} onChange={(v) => updateEntry({ karat_id: v })} style={{ width: '100%' }} />
                 </div>
               </Col>
               <Col xs={12} sm={8} md={4}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <label style={{ fontSize: 14.5, fontWeight: 800, color: '#4a3b10' }}>العدد</label>
-                  <InputNumber size="large" min={1} step={1} value={entry.quantity} status={entryErrors.quantity ? 'error' : undefined} formatter={(v) => (v === null || v === undefined || v === '' ? '' : String(toIntQty(v)))} parser={(v) => (v ?? '').toString().replace(/[^\d]/g, '')} onChange={(v) => updateEntry({ quantity: toIntQty(v) })} style={{ width: '100%', fontWeight: 700, fontSize: 15 }} />
+                  <label style={{ fontSize: 14.5, fontWeight: 800, color: '#5c1414' }}>العدد</label>
+                  <InputNumber
+                    size="large" min={1}
+                    max={isFromInvoice && entry.remaining_qty != null ? entry.remaining_qty : undefined}
+                    step={1} value={entry.quantity}
+                    disabled={isFromInvoice}
+                    status={entryErrors.quantity ? 'error' : undefined}
+                    formatter={(v) => (v === null || v === undefined || v === '' ? '' : String(toIntQty(v)))}
+                    parser={(v) => (v ?? '').toString().replace(/[^\d]/g, '')}
+                    onChange={(v) => updateEntry({ quantity: toIntQty(v) })}
+                    style={{ width: '100%', fontWeight: 700, fontSize: 15 }}
+                  />
                 </div>
               </Col>
               <Col xs={12} sm={12} md={5}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <label style={{ fontSize: 14.5, fontWeight: 800, color: '#4a3b10' }}>سعر الجرام</label>
-                  <InputNumber size="large" min={0} step={0.01} placeholder="0.00" value={entry.gram_price} status={entryErrors.gram_price ? 'error' : undefined} {...freeNumProps} onChange={(v) => updateEntry({ gram_price: v })} style={{ width: '100%', fontWeight: 800, fontSize: 16, borderColor: entryErrors.gram_price ? '#ff4d4f' : '#d4af37' }} />
+                  <label style={{ fontSize: 14.5, fontWeight: 800, color: '#5c1414' }}>سعر الجرام</label>
+                  <InputNumber
+                    size="large" min={0} step={0.01} placeholder="0.00" value={entry.gram_price}
+                    disabled={isFromInvoice}
+                    status={entryErrors.gram_price ? 'error' : undefined}
+                    {...freeNumProps}
+                    onChange={(v) => updateEntry({ gram_price: v })}
+                    style={{ width: '100%', fontWeight: 800, fontSize: 16, borderColor: entryErrors.gram_price ? '#ff4d4f' : '#e08282' }}
+                  />
                 </div>
               </Col>
               <Col xs={24} sm={12} md={6}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <label style={{ fontSize: 14.5, fontWeight: 900, color: '#8a6200' }}>الصافي <span style={{ color: '#ff4d4f' }}>*</span></label>
-                  <InputNumber size="large" min={0} step={0.01} placeholder="0.00" value={summary.netTotal > 0 || entry.line_total !== null ? (entry.is_manual_net ? entry.line_total : summary.netTotal) : null} status={entryErrors.netTotal ? 'error' : undefined} {...freeNumProps} onChange={(v) => handleNetChange(v)} style={{ width: '100%', fontWeight: 900, fontSize: 20, color: '#8a6200', background: '#fff8d6', borderWidth: 2, borderColor: entryErrors.netTotal ? '#ff4d4f' : '#c99714' }} />
+                  <label style={{ fontSize: 14.5, fontWeight: 900, color: '#991b1b' }}>الصافي <span style={{ color: '#ff4d4f' }}>*</span></label>
+                  <InputNumber
+                    size="large" min={0} step={0.01} placeholder="0.00"
+                    value={summary.netTotal > 0 || entry.line_total !== null ? (entry.is_manual_net ? entry.line_total : summary.netTotal) : null}
+                    disabled={isFromInvoice}
+                    status={entryErrors.netTotal ? 'error' : undefined}
+                    {...freeNumProps}
+                    onChange={(v) => handleNetChange(v)}
+                    style={{ width: '100%', fontWeight: 900, fontSize: 20, color: '#991b1b', background: '#fef2f2', borderWidth: 2, borderColor: entryErrors.netTotal ? '#ff4d4f' : '#dc2626' }}
+                  />
                 </div>
               </Col>
             </Row>
@@ -424,7 +674,7 @@ export default function SalesReturnGoldForm() {
       </Card>
       <div className="invoice-bottom-dock" dir="rtl">
         <div className="invoice-dock-action">
-          <Button type="primary" size="large" icon={<SaveOutlined />} loading={saving} onClick={handleSubmit} className="invoice-dock-save-btn">حفظ المرتجع</Button>
+          <Button type="primary" size="large" icon={<SaveOutlined />} loading={saving} disabled={allFullyReturned} onClick={handleSubmit} className="invoice-dock-save-btn">حفظ المرتجع</Button>
         </div>
         <div className="invoice-dock-totals">
           {summaryCards.map((item) => (<div key={item.label} className={`dock-total-pill ${item.highlight ? 'is-highlight' : ''} ${item.large ? 'is-large' : ''}`}><span className="dock-total-label">{item.label}</span><span className="dock-total-value">{item.value}</span></div>))}

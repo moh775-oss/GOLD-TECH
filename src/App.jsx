@@ -35,13 +35,13 @@ export default function App() {
     }
   }, [])
 
-  // ===== إبقاء الأرقام كما يكتبها المستخدم في InputNumber بدون إجبار أصفار عشرية =====
+  // ===== إبقاء الأرقام كما يكتبها المستخدم في InputNumber بدون منع الخانات بعد فواصل الآلاف =====
   useEffect(() => {
     const isNumericField = (el) => el?.matches?.('.ant-input-number-input')
 
     const cleanRawNumberText = (raw) => {
       if (raw == null) return ''
-      const str = String(raw).trim()
+      const str = String(raw).replace(/,/g, '').trim()
       if (!str || str === '-') return str
       const num = Number(str)
       if (!Number.isFinite(num)) return str
@@ -49,7 +49,7 @@ export default function App() {
     }
 
     const sanitizeNumeric = (val) => {
-      let s = val.replace(/[^0-9.\-]/g, '')
+      let s = String(val ?? '').replace(/,/g, '').replace(/[^0-9.\-]/g, '')
       const hasLeadingMinus = s.startsWith('-')
       s = s.replace(/-/g, '')
       const dot = s.indexOf('.')
@@ -75,8 +75,9 @@ export default function App() {
       if (e.data == null) return
       const start = t.selectionStart ?? 0
       const end = t.selectionEnd ?? 0
-      const result = t.value.slice(0, start) + e.data + t.value.slice(end)
-      if (!/^-?\d*\.?\d*$/.test(result)) {
+      const rawValue = String(t.value ?? '').replace(/,/g, '')
+      const rawResult = rawValue.slice(0, start) + String(e.data).replace(/,/g, '') + rawValue.slice(end)
+      if (!/^-?\d*\.?\d*$/.test(rawResult)) {
         e.preventDefault()
       }
     }
@@ -84,8 +85,9 @@ export default function App() {
     const handleInput = (e) => {
       const t = e.target
       if (!isNumericField(t)) return
-      if (/^-?\d*\.?\d*$/.test(t.value)) return
-      t.value = sanitizeNumeric(t.value)
+      const noComma = String(t.value ?? '').replace(/,/g, '')
+      if (/^-?\d*\.?\d*$/.test(noComma)) return
+      t.value = sanitizeNumeric(noComma)
       t.dispatchEvent(new Event('input', { bubbles: true }))
     }
 

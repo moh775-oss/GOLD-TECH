@@ -44,6 +44,7 @@ export default function ReceiptVouchersPage() {
     currency_id: undefined,
     karat_id: undefined,
     status: undefined,
+    transaction_type: undefined,   // 👈 النوع: الكل / ريال / ذهب
     ...getDefaultDateRange(),
     q: undefined,
   }))
@@ -117,7 +118,8 @@ export default function ReceiptVouchersPage() {
     branch_id: session?.branch_id,
     contact_id: undefined, safe_id: undefined, bank_id: undefined, store_id: undefined,
     payment_method: undefined, currency_id: undefined, karat_id: undefined,
-    status: undefined, ...getDefaultDateRange(), q: undefined,
+    status: undefined, transaction_type: undefined,
+    ...getDefaultDateRange(), q: undefined,
   })
 
   const columns = useMemo(
@@ -130,7 +132,7 @@ export default function ReceiptVouchersPage() {
   const hasFilters =
     filters.contact_id || filters.safe_id || filters.bank_id || filters.store_id ||
     filters.payment_method || filters.currency_id || filters.karat_id ||
-    filters.status || filters.q ||
+    filters.status || filters.transaction_type || filters.q ||
     (filters.from && dayjs(filters.from).format('YYYY-MM-DD') !== defaultRange.from) ||
     (filters.to && dayjs(filters.to).format('YYYY-MM-DD') !== defaultRange.to)
 
@@ -157,7 +159,7 @@ export default function ReceiptVouchersPage() {
                 value={filters.store_id} onChange={(v) => setFilters({ ...filters, store_id: v })}
                 options={stores.map(s => ({ value: s.id, label: s.name }))} />
             </Col>
-            <Col xs={12} md={4}>
+            <Col xs={12} md={3}>
               <Select allowClear placeholder="طريقة الدفع" style={{ width: '100%' }}
                 value={filters.payment_method} onChange={(v) => setFilters({ ...filters, payment_method: v })}
                 options={[
@@ -165,21 +167,38 @@ export default function ReceiptVouchersPage() {
                 ]} />
             </Col>
 
-            <Col xs={12} md={4}>
+            {/* 👇 حقل النوع الجديد */}
+            <Col xs={12} md={3}>
+              <Select
+                placeholder="النوع"
+                style={{ width: '100%' }}
+                value={filters.transaction_type ?? 'all'}
+                onChange={(v) =>
+                  setFilters({ ...filters, transaction_type: v === 'all' ? undefined : v })
+                }
+                options={[
+                  { value: 'all',  label: 'الكل' },
+                  { value: 'cash', label: 'ريال' },
+                  { value: 'gold', label: 'ذهب' },
+                ]}
+              />
+            </Col>
+
+            <Col xs={12} md={3}>
               <DatePicker style={{ width: '100%' }} placeholder="من تاريخ"
                 value={filters.from ? dayjs(filters.from) : null}
                 onChange={(d) => setFilters({ ...filters, from: d ? d.format('YYYY-MM-DD') : undefined })} />
             </Col>
-            <Col xs={12} md={4}>
+            <Col xs={12} md={3}>
               <DatePicker style={{ width: '100%' }} placeholder="إلى تاريخ"
                 value={filters.to ? dayjs(filters.to) : null}
                 onChange={(d) => setFilters({ ...filters, to: d ? d.format('YYYY-MM-DD') : undefined })} />
             </Col>
-            {hasFilters && (
+            {/* {hasFilters && (
               <Col xs={24}>
                 <Button icon={<ClearOutlined />} onClick={resetFilters} size="small" danger>مسح الفلاتر</Button>
               </Col>
-            )}
+            )} */}
           </Row>
         </div>
 

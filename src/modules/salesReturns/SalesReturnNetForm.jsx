@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   Card, Form, Input, InputNumber, Select, Row, Col, DatePicker,
-  Button, Space, Tooltip, Table, Modal
+  Button, Space, Tooltip, Table, Modal, Alert
 } from 'antd'
 import {
   SaveOutlined, ArrowRightOutlined, UserAddOutlined,
-  DeleteOutlined, GoldOutlined, PrinterOutlined, RollbackOutlined
+  DeleteOutlined, PrinterOutlined, RollbackOutlined, CheckCircleOutlined
 } from '@ant-design/icons'
 import { RiyalIcon } from 'riyal/react'
 import dayjs from 'dayjs'
@@ -17,12 +17,25 @@ import api from '../../lib/api.js'
 import { useAuth } from '../../contexts/AuthContext.jsx'
 import { salesReturnsApi } from './salesReturnsApi.jsx'
 import { costCentersApi } from '../costCenters/costCentersApi'
+import { useSourceInvoice, computeRemaining, pickDetailWeight } from './useSourceInvoice.jsx'
 import '../../styles/invoice-layout.css'
 
-const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0 }
+const GOLD_TYPE = 'pure'
+
+const n = (v) => {
+  const x = Number(v)
+  return Number.isFinite(x) ? x : 0
+}
+
 const r2 = (v) => Number(n(v).toFixed(2))
 const r3 = (v) => Number(n(v).toFixed(3))
-const toIntQty = (v) => { const x = Math.floor(n(v)); return x >= 1 ? x : 1 }
+
+const toIntQty = (v) => {
+  const x = Math.floor(n(v))
+  return x >= 1 ? x : 1
+}
+
+const fmtW = (v) => Number(v || 0).toFixed(3)
 
 const cleanNumDisplay = (v) => {
   if (v === null || v === undefined || v === '') return ''
@@ -37,7 +50,10 @@ const cleanNumDisplay = (v) => {
 
 const freeNumProps = {
   formatter: (value) => (value === null || value === undefined || value === '' ? '' : cleanNumDisplay(value)),
-  parser: (value) => (!value ? '' : String(value).replace(/[^0-9.-]/g, '')),
+  parser: (value) => {
+    if (!value) return ''
+    return String(value).replace(/[^0-9.-]/g, '')
+  },
 }
 
 const pickItemWeight = (item) => {
@@ -49,14 +65,18 @@ const pickItemWeight = (item) => {
 }
 
 const pickItemPrice = (item) => {
-  for (const f of ['sale_price', 'gram_price', 'price', 'sale_price_with_tax', 'min_sale_price', 'wholesale_price', 'purchase_price']) {
+  for (const f of [
+    'sale_price', 'gram_price', 'price', 'sale_price_with_tax',
+    'min_sale_price', 'wholesale_price', 'purchase_price',
+  ]) {
     const v = n(item?.[f])
     if (v > 0) return v
   }
   return null
 }
 
-const isPureItem = (item) => item?.is_pure_gold === true || item?.gold_type === 'pure' || item?.item_type === 'pure'
+const isPureItem = (item) =>
+  item?.is_pure_gold === true || item?.gold_type === 'pure' || item?.item_type === 'pure'
 
 const isKarat24 = (karatId, karatPurityMap, karats) => {
   if (!karatId) return false
@@ -79,13 +99,19 @@ const extractList = (res) => {
   return []
 }
 
+const mergeOptionById = (list, entity) => {
+  if (!entity?.id) return list
+  if (list.some((x) => String(x.id) === String(entity.id))) return list
+  return [entity, ...list]
+}
+
 const makeRow = ({ storeId = null, karatId = null, item = null, karatPurityMap = {}, karats = [] } = {}) => {
   const pure = isPureItem(item)
   const resolvedKarat = item?.karat_id ?? karatId ?? null
   return {
     key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     item_id: item?.id ?? null,
-    gold_type: 'pure',
+    gold_type: GOLD_TYPE,
     original_weight: item ? pickItemWeight(item) : null,
     karat_id: resolvedKarat,
     karat_locked: pure,
@@ -96,6 +122,9 @@ const makeRow = ({ storeId = null, karatId = null, item = null, karatPurityMap =
     line_total: null,
     is_manual_net: false,
     store_id: item?.store_id ?? storeId,
+    source_detail_id: null,
+    remaining_weight: null,
+    remaining_qty: null,
   }
 }
 
@@ -128,6 +157,17 @@ export default function SalesReturnNetForm() {
   const [items, setItems] = useState([])
   const [rows, setRows] = useState([makeRow()])
 
+  const {
+    invoiceId: sourceInvoiceId,
+    isFromInvoice,
+    sourceInvoice,
+    returnedSummary,
+    loading: sourceLoading,
+  } = useSourceInvoice('net', { enabled: !isEdit })
+
+  const [sourceAppliedForId, setSourceAppliedForId] = useState(null)
+  const [allFullyReturned, setAllFullyReturned] = useState(false)
+
   const headerStoreId = Form.useWatch('store_id', form) ?? null
   const headerKaratId = session?.default_karat_id ?? null
   const paymentMethod = Form.useWatch('payment_method', form)
@@ -135,7 +175,8 @@ export default function SalesReturnNetForm() {
   const isCashPayment = paymentMethod === 'cash'
   const isBankPayment = paymentMethod === 'bank' || paymentMethod === 'transfer'
 
-  const showPureGoldTaxCols = (session?.tax_enabled ?? true) && (session?.show_tax_pure_gold ?? true)
+  const showPureGoldTaxCols =
+    (session?.tax_enabled ?? true) && (session?.show_tax_pure_gold ?? true)
 
   const karatPurityMap = useMemo(() => {
     const m = {}
@@ -148,7 +189,10 @@ export default function SalesReturnNetForm() {
     return p > 0 ? p : 24
   }, [headerKaratId, karatPurityMap])
 
-  const pureItems = useMemo(() => items.filter((i) => i.gold_type === 'pure' || i.item_type === 'pure'), [items])
+  const pureItems = useMemo(
+    () => items.filter((i) => i.gold_type === 'pure' || i.item_type === 'pure'),
+    [items]
+  )
 
   const resetFormAndTable = (defaults = {}) => {
     const defStore = defaults.storeId ?? session?.default_pure_store_id ?? session?.default_store_id ?? stores[0]?.id ?? null
@@ -174,146 +218,248 @@ export default function SalesReturnNetForm() {
   }
 
   useEffect(() => {
-    costCentersApi.list({ branch_id: session?.branch_id }).then((res) => {
-      const list = extractList(res)
-      if (list.length > 0) setCostCenters(list)
-    }).catch(() => {})
+    costCentersApi.list({ branch_id: session?.branch_id })
+      .then((res) => {
+        const list = extractList(res)
+        if (list.length > 0) setCostCenters(list)
+      })
+      .catch(() => {})
   }, [session?.branch_id])
 
   useEffect(() => {
     if (isEdit) return
-    salesReturnsApi.netCreate({ branch_id: session?.branch_id }).then((res) => {
-      if (!res.data?.success) return
-      const d = res.data.data || {}
-      const fItems = (d.items || []).filter((i) => i.gold_type === 'pure' || i.item_type === 'pure')
-      const fKarats = d.karats || []
-      const fStores = d.stores || []
-      const fSafes = d.safes || []
-      const fBanks = d.banks || []
-      const fCostCenters = d.cost_centers || d.costCenters || []
 
-      const purityMap = {}
-      fKarats.forEach((k) => { purityMap[k.id] = n(k.the_value ?? k.name) })
+    salesReturnsApi.netCreate({ branch_id: session?.branch_id })
+      .then((res) => {
+        if (!res.data?.success) return
+        const d = res.data.data || {}
+        const fItems = (d.items || []).filter((i) => i.gold_type === 'pure' || i.item_type === 'pure')
+        const fKarats = d.karats || []
+        const fStores = d.stores || []
+        const fSafes = d.safes || []
+        const fBanks = d.banks || []
+        const fCostCenters = d.cost_centers || d.costCenters || []
 
-      setContacts(d.contacts || [])
-      setStores(fStores)
-      setSafes(fSafes)
-      setBanks(fBanks)
-      setKarats(fKarats)
-      if (fCostCenters.length > 0) setCostCenters(fCostCenters)
-      setItems(fItems)
+        const purityMap = {}
+        fKarats.forEach((k) => { purityMap[k.id] = n(k.the_value ?? k.name) })
 
-      const defStore = session?.default_pure_store_id ?? session?.default_store_id ?? fStores[0]?.id ?? null
-      const defSafe = session?.default_safe_id ?? fSafes[0]?.id ?? null
-      const defBank = session?.default_bank_id ?? fBanks[0]?.id ?? null
-      const defKarat = session?.default_karat_id ?? fKarats[0]?.id ?? null
-      const defCostCenter = session?.default_cost_center_id ?? undefined
+        setContacts((prev) => d.contacts || prev)
+        setStores((prev) => fStores.length ? fStores : prev)
+        setSafes((prev) => fSafes.length ? fSafes : prev)
+        setBanks((prev) => fBanks.length ? fBanks : prev)
+        setKarats((prev) => fKarats.length ? fKarats : prev)
+        if (fCostCenters.length > 0) setCostCenters(fCostCenters)
+        setItems(fItems)
 
-      form.setFieldsValue({
-        doc_date: dayjs(),
-        contact_id: session?.default_customer_id ?? undefined,
-        store_id: defStore,
-        safe_id: defSafe,
-        bank_id: defBank,
-        cost_center_id: defCostCenter,
-        payment_method: 'cash',
-      })
+        if (!isFromInvoice) {
+          const defStore = session?.default_pure_store_id ?? session?.default_store_id ?? fStores[0]?.id ?? null
+          const defSafe = session?.default_safe_id ?? fSafes[0]?.id ?? null
+          const defBank = session?.default_bank_id ?? fBanks[0]?.id ?? null
+          const defKarat = session?.default_karat_id ?? fKarats[0]?.id ?? null
+          const defCostCenter = session?.default_cost_center_id ?? undefined
 
-      const initialItem = fItems.find((i) => i.id === session?.default_item_id) || fItems[0] || null
-
-      if (!initialItem) {
-        setRows([makeRow({ storeId: defStore, karatId: defKarat, karatPurityMap: purityMap, karats: fKarats })])
-        return
-      }
-
-      const initialKarat = initialItem.karat_id ?? null
-      const seed = makeRow({ storeId: defStore, karatId: initialKarat, item: initialItem, karatPurityMap: purityMap, karats: fKarats })
-      setRows([seed, makeRow({ storeId: defStore, karatId: defKarat, karatPurityMap: purityMap, karats: fKarats })])
-
-      api.get(`/items/${initialItem.id}/details`, { params: { default_karat_id: initialKarat ?? defKarat } })
-        .then((dres) => {
-          if (!dres.data?.success || !dres.data?.data) return
-          const detail = dres.data.data
-          const pure = isPureItem({ ...initialItem, ...detail })
-          const dbKarat = detail.karat_id ?? initialItem.karat_id ?? null
-
-          setRows((prev) => {
-            if (!prev.length) return prev
-            const next = [...prev]
-            const idx = next.findIndex((r) => String(r.item_id) === String(initialItem.id))
-            if (idx === -1) return prev
-            next[idx] = {
-              ...next[idx],
-              gold_type: 'pure',
-              original_weight: pickItemWeight(detail) ?? next[idx].original_weight,
-              karat_id: dbKarat,
-              karat_locked: pure,
-              gram_price: pickItemPrice(detail) ?? next[idx].gram_price,
-              tax_percent: pickItemTax(detail, dbKarat, purityMap, fKarats),
-              line_total: null,
-              is_manual_net: false,
-            }
-            return next
+          form.setFieldsValue({
+            doc_date: dayjs(),
+            contact_id: session?.default_customer_id ?? undefined,
+            store_id: defStore,
+            safe_id: defSafe,
+            bank_id: defBank,
+            cost_center_id: defCostCenter,
+            payment_method: 'cash',
           })
-        }).catch((err) => console.error('itemDetails error:', err))
-    }).catch(() => notify.error('فشل جلب بيانات النموذج'))
+
+          const initialItem =
+            fItems.find((i) => i.id === session?.default_item_id) || fItems[0] || null
+
+          if (!initialItem) {
+            setRows([makeRow({ storeId: defStore, karatId: defKarat, karatPurityMap: purityMap, karats: fKarats })])
+            return
+          }
+
+          const initialKarat = initialItem.karat_id ?? null
+          const seed = makeRow({
+            storeId: defStore,
+            karatId: initialKarat,
+            item: initialItem,
+            karatPurityMap: purityMap,
+            karats: fKarats,
+          })
+          setRows([seed, makeRow({ storeId: defStore, karatId: defKarat, karatPurityMap: purityMap, karats: fKarats })])
+
+          api.get(`/items/${initialItem.id}/details`, { params: { default_karat_id: initialKarat ?? defKarat } })
+            .then((dres) => {
+              if (!dres.data?.success || !dres.data?.data) return
+              const detail = dres.data.data
+              const pure = isPureItem({ ...initialItem, ...detail })
+              const dbKarat = detail.karat_id ?? initialItem.karat_id ?? null
+
+              setRows((prev) => {
+                if (!prev.length) return prev
+                const next = [...prev]
+                const idx = next.findIndex((r) => String(r.item_id) === String(initialItem.id))
+                if (idx === -1) return prev
+                next[idx] = {
+                  ...next[idx],
+                  gold_type: GOLD_TYPE,
+                  original_weight: pickItemWeight(detail) ?? next[idx].original_weight,
+                  karat_id: dbKarat,
+                  karat_locked: pure,
+                  gram_price: pickItemPrice(detail) ?? next[idx].gram_price,
+                  tax_percent: pickItemTax(detail, dbKarat, purityMap, fKarats),
+                  line_total: null,
+                  is_manual_net: false,
+                }
+                return next
+              })
+            })
+            .catch(() => {})
+        }
+      })
+      .catch(() => notify.error('فشل جلب بيانات النموذج'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEdit])
+  }, [isEdit, isFromInvoice])
+
+  useEffect(() => {
+    if (!isFromInvoice || !sourceInvoice) return
+    const key = String(sourceInvoice.id ?? sourceInvoiceId)
+    if (sourceAppliedForId === key) return
+
+    const inv = sourceInvoice
+    const details = Array.isArray(inv.details) ? inv.details : []
+
+    if (inv.contact) setContacts((prev) => mergeOptionById(prev, inv.contact))
+    if (inv.store) setStores((prev) => mergeOptionById(prev, inv.store))
+    if (inv.safe) setSafes((prev) => mergeOptionById(prev, inv.safe))
+    if (inv.bank) setBanks((prev) => mergeOptionById(prev, inv.bank))
+
+    details.forEach((det) => {
+      if (det.item) setItems((prev) => mergeOptionById(prev, det.item))
+    })
+
+    form.setFieldsValue({
+      contact_id: inv.contact_id ?? inv.contact?.id ?? undefined,
+      doc_date: inv.doc_date ? dayjs(inv.doc_date) : dayjs(),
+      store_id: inv.store_id ?? inv.store?.id ?? null,
+      safe_id: inv.safe_id ?? inv.safe?.id ?? null,
+      bank_id: inv.bank_id ?? inv.bank?.id ?? null,
+      cost_center_id: inv.cost_center_id ?? session?.default_cost_center_id ?? undefined,
+      payment_method: inv.payment_method || 'cash',
+      reference_no: inv.doc_no ? `مرتجع فاتورة ${inv.doc_no}` : undefined,
+      notes: inv.notes || undefined,
+    })
+
+    const activeDetails = details
+      .map((det) => ({ det, rem: computeRemaining(det, returnedSummary[det.id]) }))
+      .filter(({ rem }) => !rem.isFullyReturned)
+
+    if (details.length > 0 && activeDetails.length === 0) {
+      setAllFullyReturned(true)
+      setSourceAppliedForId(key)
+      return
+    }
+
+    setAllFullyReturned(false)
+
+    if (activeDetails.length > 0) {
+      const mapped = activeDetails.map(({ det, rem }, idx) => {
+        const w = rem.remainingWeight > 0 ? rem.remainingWeight : pickDetailWeight(det)
+        const q = rem.remainingQty > 0 ? rem.remainingQty : toIntQty(det.quantity)
+        const kId = det.karat_id ?? null
+        const ratio = pickDetailWeight(det) > 0 ? w / pickDetailWeight(det) : 1
+        return {
+          key: `src-${det.id || idx}-${Date.now()}`,
+          item_id: det.item_id ?? null,
+          gold_type: GOLD_TYPE,
+          original_weight: w > 0 ? r3(w) : null,
+          karat_id: kId,
+          karat_locked: true,
+          quantity: q,
+          gram_price: n(det.gram_price) > 0 ? n(det.gram_price) : null,
+          discount_amount: r2(n(det.discount_amount) * ratio),
+          tax_percent: isKarat24(kId, karatPurityMap, karats) ? 0 : n(det.tax_rate ?? det.tax_percent),
+          line_total: null,
+          is_manual_net: false,
+          store_id: det.store_id ?? inv.store_id ?? null,
+          source_detail_id: det.id,
+          remaining_weight: rem.remainingWeight,
+          remaining_qty: rem.remainingQty,
+        }
+      })
+      setRows(mapped)
+    }
+
+    setSourceAppliedForId(key)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFromInvoice, sourceInvoice, sourceInvoiceId, returnedSummary, sourceAppliedForId])
 
   useEffect(() => {
     if (!isEdit) return
     setLoading(true)
-    salesReturnsApi.netEdit(id).then((res) => {
-      if (!res.data?.success || !res.data?.data) return
-      const d = res.data.data
-      const fKarats = d.karats || []
-      const purityMap = {}
-      fKarats.forEach((k) => { purityMap[k.id] = n(k.the_value ?? k.name) })
+    salesReturnsApi.netEdit(id)
+      .then((res) => {
+        if (!res.data?.success || !res.data?.data) return
+        const d = res.data.data
+        const fKarats = d.karats || []
+        const purityMap = {}
+        fKarats.forEach((k) => { purityMap[k.id] = n(k.the_value ?? k.name) })
 
-      if (d.contacts) setContacts(d.contacts)
-      if (d.stores) setStores(d.stores)
-      if (d.safes) setSafes(d.safes)
-      if (d.banks) setBanks(d.banks)
-      if (d.karats) setKarats(fKarats)
-      const fCostCenters = d.cost_centers || d.costCenters || []
-      if (fCostCenters.length > 0) setCostCenters(fCostCenters)
-      if (d.items) setItems((d.items || []).filter((i) => i.gold_type === 'pure' || i.item_type === 'pure'))
-
-      const inv = d.invoice
-      if (!inv) return
-      form.setFieldsValue({
-        ...inv,
-        cost_center_id: inv.cost_center_id ?? session?.default_cost_center_id ?? undefined,
-        doc_date: inv.doc_date ? dayjs(inv.doc_date) : dayjs(),
-      })
-      const mapped = (inv.details || []).map((det, idx) => {
-        const w = n(det.original_weight ?? det.weight)
-        const kId = det.karat_id ?? null
-        const pure = det.gold_type === 'pure' || isKarat24(kId, purityMap, fKarats)
-        return {
-          key: det.id || `${idx}-${Date.now()}`,
-          item_id: det.item_id ?? null,
-          gold_type: 'pure',
-          original_weight: w > 0 ? w : null,
-          karat_id: kId,
-          karat_locked: pure,
-          quantity: toIntQty(det.quantity),
-          gram_price: n(det.gram_price) > 0 ? n(det.gram_price) : null,
-          discount_amount: n(det.discount_amount),
-          tax_percent: isKarat24(kId, purityMap, fKarats) ? 0 : n(det.tax_rate ?? det.tax_percent),
-          line_total: det.net_amount ?? det.price_with_tax ?? det.line_total ?? null,
-          is_manual_net: false,
-          store_id: det.store_id ?? inv.store_id ?? null,
+        if (d.contacts) setContacts(d.contacts)
+        if (d.stores) setStores(d.stores)
+        if (d.safes) setSafes(d.safes)
+        if (d.banks) setBanks(d.banks)
+        if (d.karats) setKarats(fKarats)
+        const fCostCenters = d.cost_centers || d.costCenters || []
+        if (fCostCenters.length > 0) setCostCenters(fCostCenters)
+        if (d.items) {
+          setItems((d.items || []).filter((i) => i.gold_type === 'pure' || i.item_type === 'pure'))
         }
+
+        const inv = d.invoice
+        if (!inv) return
+        form.setFieldsValue({
+          ...inv,
+          cost_center_id: inv.cost_center_id ?? session?.default_cost_center_id ?? undefined,
+          doc_date: inv.doc_date ? dayjs(inv.doc_date) : dayjs(),
+        })
+        const mapped = (inv.details || []).map((det, idx) => {
+          const w = n(det.original_weight ?? det.weight)
+          const kId = det.karat_id ?? null
+          const pure = det.gold_type === 'pure' || isKarat24(kId, purityMap, fKarats)
+          return {
+            key: det.id || `${idx}-${Date.now()}`,
+            item_id: det.item_id ?? null,
+            gold_type: GOLD_TYPE,
+            original_weight: w > 0 ? w : null,
+            karat_id: kId,
+            karat_locked: pure,
+            quantity: toIntQty(det.quantity),
+            gram_price: n(det.gram_price) > 0 ? n(det.gram_price) : null,
+            discount_amount: n(det.discount_amount),
+            tax_percent: isKarat24(kId, purityMap, fKarats) ? 0 : n(det.tax_rate ?? det.tax_percent),
+            line_total: det.net_amount ?? det.price_with_tax ?? det.line_total ?? null,
+            is_manual_net: false,
+            store_id: det.store_id ?? inv.store_id ?? null,
+            source_detail_id: det.source_detail_id ?? null,
+            remaining_weight: null,
+            remaining_qty: null,
+          }
+        })
+        setRows(mapped.length
+          ? mapped
+          : [makeRow({ storeId: inv.store_id, karatId: session?.default_karat_id ?? null, karatPurityMap: purityMap, karats: fKarats })])
       })
-      setRows(mapped.length ? mapped : [makeRow({ storeId: inv.store_id, karatId: session?.default_karat_id ?? null, karatPurityMap: purityMap, karats: fKarats })])
-    }).catch(() => notify.error('فشل جلب بيانات المرتجع')).finally(() => setLoading(false))
+      .catch(() => notify.error('فشل جلب بيانات المرتجع'))
+      .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isEdit])
 
   useEffect(() => {
-    if (isBankPayment && !form.getFieldValue('bank_id') && banks.length > 0) form.setFieldValue('bank_id', session?.default_bank_id ?? banks[0]?.id)
-    if (isCashPayment && !form.getFieldValue('safe_id') && safes.length > 0) form.setFieldValue('safe_id', session?.default_safe_id ?? safes[0]?.id)
+    if (isBankPayment && !form.getFieldValue('bank_id') && banks.length > 0) {
+      form.setFieldValue('bank_id', session?.default_bank_id ?? banks[0]?.id)
+    }
+    if (isCashPayment && !form.getFieldValue('safe_id') && safes.length > 0) {
+      form.setFieldValue('safe_id', session?.default_safe_id ?? safes[0]?.id)
+    }
   }, [isBankPayment, isCashPayment, banks, safes, form, session?.default_bank_id, session?.default_safe_id])
 
   const computedRows = useMemo(() => {
@@ -342,14 +488,27 @@ export default function SalesReturnNetForm() {
       }
 
       const purity = r.karat_id ? (karatPurityMap[r.karat_id] ?? defaultKaratPurity) : defaultKaratPurity
-      const calibratedWeight = purity > 0 && defaultKaratPurity > 0 ? r3((weight * purity) / defaultKaratPurity) : r3(weight)
+      const calibratedWeight = purity > 0 && defaultKaratPurity > 0
+        ? r3((weight * purity) / defaultKaratPurity)
+        : r3(weight)
 
-      return { ...r, quantity: qty, tax_percent: taxPct, discount_amount: discAmt, beforeTax, taxAmount, netRowTotal: netLineTotal, calibratedWeight }
+      return {
+        ...r,
+        quantity: qty,
+        tax_percent: taxPct,
+        discount_amount: discAmt,
+        beforeTax,
+        taxAmount,
+        netRowTotal: netLineTotal,
+        calibratedWeight,
+      }
     })
   }, [rows, karatPurityMap, karats, defaultKaratPurity])
 
   const summary = useMemo(() => {
-    const grossSales = r2(computedRows.reduce((s, r) => s + n(r.original_weight) * n(r.gram_price), 0))
+    const grossSales = r2(
+      computedRows.reduce((s, r) => s + n(r.original_weight) * n(r.gram_price), 0)
+    )
     const totalDiscountValue = r2(computedRows.reduce((s, r) => s + r.discount_amount, 0))
     const beforeTax = r2(computedRows.reduce((s, r) => s + r.beforeTax, 0))
     const totalVat = r2(computedRows.reduce((s, r) => s + r.taxAmount, 0))
@@ -357,7 +516,16 @@ export default function SalesReturnNetForm() {
     const grossWeight = r3(computedRows.reduce((s, r) => s + n(r.original_weight), 0))
     const totalQty = computedRows.reduce((s, r) => s + toIntQty(r.quantity), 0)
     const calibratedWeight = r3(computedRows.reduce((s, r) => s + n(r.calibratedWeight), 0))
-    return { grossSales, totalDiscountValue, beforeTax, totalVat, netTotal, grossWeight, totalQty, calibratedWeight }
+    return {
+      grossSales,
+      totalDiscountValue,
+      beforeTax,
+      totalVat,
+      netTotal,
+      grossWeight,
+      totalQty,
+      calibratedWeight,
+    }
   }, [computedRows])
 
   const clearRowFieldError = (key, field) => {
@@ -366,8 +534,11 @@ export default function SalesReturnNetForm() {
       const nextKeyErr = { ...prev[key] }
       delete nextKeyErr[field]
       const nextAll = { ...prev }
-      if (Object.keys(nextKeyErr).length === 0) delete nextAll[key]
-      else nextAll[key] = nextKeyErr
+      if (Object.keys(nextKeyErr).length === 0) {
+        delete nextAll[key]
+      } else {
+        nextAll[key] = nextKeyErr
+      }
       return nextAll
     })
   }
@@ -376,26 +547,41 @@ export default function SalesReturnNetForm() {
     Object.keys(patch).forEach((k) => clearRowFieldError(key, k))
     setRows((prev) => prev.map((r) => {
       if (r.key !== key) return r
+      const fromInvRow = isFromInvoice && Boolean(r.source_detail_id)
       const next = { ...r, ...patch }
-      if ('karat_id' in patch && isKarat24(patch.karat_id, karatPurityMap, karats)) next.tax_percent = 0
-      if ('quantity' in patch) next.quantity = toIntQty(patch.quantity)
-      if ('original_weight' in patch || 'gram_price' in patch || 'discount_amount' in patch) next.is_manual_net = false
-      if ('original_weight' in patch && r.is_manual_net && r.line_total !== null && r.line_total !== undefined) {
+      if ('karat_id' in patch && isKarat24(patch.karat_id, karatPurityMap, karats)) {
+        next.tax_percent = 0
+      }
+      if ('quantity' in patch && !fromInvRow) {
+        next.quantity = toIntQty(patch.quantity)
+      }
+      if (('gram_price' in patch || 'discount_amount' in patch) || ('original_weight' in patch && fromInvRow)) {
+        next.is_manual_net = false
+        next.line_total = null
+      } else if ('original_weight' in patch) {
+        next.is_manual_net = false
+      }
+      if ('original_weight' in patch && !fromInvRow && r.is_manual_net && r.line_total !== null && r.line_total !== undefined) {
         const w = n(patch.original_weight)
         const taxPct = n(next.tax_percent)
         const taxFactor = 1 + taxPct / 100
         const beforeTax = taxPct > 0 ? n(r.line_total) / taxFactor : n(r.line_total)
-        if (w > 0) next.gram_price = Number((beforeTax / w).toFixed(4))
+        if (w > 0) {
+          next.gram_price = Number((beforeTax / w).toFixed(4))
+        }
       }
       return next
     }))
   }
 
   const handleNetChange = (key, v) => {
+    if (isFromInvoice) return
     clearRowFieldError(key, 'netRowTotal')
     clearRowFieldError(key, 'gram_price')
     if (v === null || v === undefined || String(v).trim() === '') {
-      setRows((prev) => prev.map((r) => (r.key === key ? { ...r, is_manual_net: false, line_total: null } : r)))
+      setRows((prev) => prev.map((r) => (
+        r.key === key ? { ...r, is_manual_net: false, line_total: null } : r
+      )))
       return
     }
     const val = n(v)
@@ -408,7 +594,13 @@ export default function SalesReturnNetForm() {
       const nextGramPrice = weight > 0 ? Number((beforeTax / weight).toFixed(4)) : r.gram_price
       const baseAmt = r2(weight * n(nextGramPrice))
       const newDisc = r2(Math.max(0, baseAmt - beforeTax))
-      return { ...r, is_manual_net: true, line_total: val, gram_price: nextGramPrice, discount_amount: newDisc }
+      return {
+        ...r,
+        is_manual_net: true,
+        line_total: val,
+        gram_price: nextGramPrice,
+        discount_amount: newDisc,
+      }
     }))
   }
 
@@ -423,7 +615,17 @@ export default function SalesReturnNetForm() {
       const next = [...prev]
 
       if (!found) {
-        next[idx] = { ...next[idx], item_id: null, gold_type: 'pure', karat_locked: false, original_weight: null, gram_price: null, tax_percent: 0, line_total: null, is_manual_net: false }
+        next[idx] = {
+          ...next[idx],
+          item_id: null,
+          gold_type: GOLD_TYPE,
+          karat_locked: false,
+          original_weight: null,
+          gram_price: null,
+          tax_percent: 0,
+          line_total: null,
+          is_manual_net: false,
+        }
         return next
       }
 
@@ -433,7 +635,7 @@ export default function SalesReturnNetForm() {
       next[idx] = {
         ...next[idx],
         item_id: found.id,
-        gold_type: 'pure',
+        gold_type: GOLD_TYPE,
         original_weight: pickItemWeight(found),
         karat_id: dbKarat,
         karat_locked: pure,
@@ -443,9 +645,16 @@ export default function SalesReturnNetForm() {
         is_manual_net: false,
       }
 
-      const emptyCount = next.filter((r) => isRowCompletelyEmpty(r)).length
-      if (emptyCount === 0) {
-        next.push(makeRow({ storeId: next[idx].store_id ?? headerStoreId, karatId: headerKaratId ?? session?.default_karat_id ?? null, karatPurityMap, karats }))
+      if (!isFromInvoice) {
+        const emptyCount = next.filter((r) => isRowCompletelyEmpty(r)).length
+        if (emptyCount === 0) {
+          next.push(makeRow({
+            storeId: next[idx].store_id ?? headerStoreId,
+            karatId: headerKaratId ?? session?.default_karat_id ?? null,
+            karatPurityMap,
+            karats,
+          }))
+        }
       }
       return next
     })
@@ -456,11 +665,18 @@ export default function SalesReturnNetForm() {
     const local = pureItems.find((i) => i.id === itemId) || items.find((i) => i.id === itemId) || null
     applyItemDataToRow(key, local)
     try {
-      const res = await api.get(`/items/${itemId}/details`, { params: { default_karat_id: local?.karat_id ?? headerKaratId } })
+      const res = await api.get(`/items/${itemId}/details`, {
+        params: { default_karat_id: local?.karat_id ?? headerKaratId },
+      })
       if (res.data?.success && res.data?.data) {
-        applyItemDataToRow(key, { ...local, ...res.data.data, karat_id: res.data.data.karat_id ?? local?.karat_id ?? null })
+        const detail = res.data.data
+        applyItemDataToRow(key, {
+          ...local,
+          ...detail,
+          karat_id: detail.karat_id ?? local?.karat_id ?? null,
+        })
       }
-    } catch (err) { console.error('itemDetails error:', err) }
+    } catch {}
   }
 
   const validateRowsBeforeSubmit = () => {
@@ -469,11 +685,14 @@ export default function SalesReturnNetForm() {
     const activeIndices = []
 
     computedRows.forEach((r, idx) => {
-      if (isRowCompletelyEmpty(r)) emptyIndices.push(idx)
-      else activeIndices.push(idx)
+      if (isRowCompletelyEmpty(r)) {
+        emptyIndices.push(idx)
+      } else {
+        activeIndices.push(idx)
+      }
     })
 
-    if (emptyIndices.length > 1) {
+    if (!isFromInvoice && emptyIndices.length > 1) {
       emptyIndices.slice(1).forEach((idx) => {
         const r = computedRows[idx]
         errorsMap[r.key] = { ...(errorsMap[r.key] || {}), item_id: true }
@@ -488,14 +707,48 @@ export default function SalesReturnNetForm() {
       if (!Number.isInteger(Number(r.quantity)) || Number(r.quantity) < 1) fieldErrs.quantity = true
       if (n(r.gram_price) <= 0) fieldErrs.gram_price = true
       if (n(r.netRowTotal) <= 0) fieldErrs.netRowTotal = true
-      if (Object.keys(fieldErrs).length > 0) errorsMap[r.key] = fieldErrs
+
+      if (isFromInvoice) {
+        if (r.remaining_weight != null && n(r.original_weight) > n(r.remaining_weight) + 0.0001) {
+          fieldErrs.original_weight = true
+        }
+        if (r.remaining_qty != null && toIntQty(r.quantity) > n(r.remaining_qty)) {
+          fieldErrs.quantity = true
+        }
+      }
+
+      if (Object.keys(fieldErrs).length > 0) {
+        errorsMap[r.key] = fieldErrs
+      }
     })
 
     setRowErrors(errorsMap)
 
-    if (emptyIndices.length > 1) { notify.error('يُسمح بصف واحد فارغ فقط، يرجى حذف الصفوف الفارغة الزائدة'); return null }
-    if (activeIndices.length === 0) { notify.error('يرجى إدخال صنف واحد على الأقل مع الوزن والسعر والصافي'); return null }
-    if (Object.keys(errorsMap).length > 0) { notify.error('يرجى إكمال الوزن والسعر والصافي وعدم ترك قيم صفر أو حقول ناقصة'); return null }
+    if (!isFromInvoice && emptyIndices.length > 1) {
+      notify.error('يُسمح بصف واحد فارغ فقط، يرجى حذف الصفوف الفارغة الزائدة')
+      return null
+    }
+
+    if (activeIndices.length === 0) {
+      const firstRow = computedRows[0]
+      if (firstRow) {
+        setRowErrors({
+          [firstRow.key]: {
+            item_id: true,
+            original_weight: true,
+            gram_price: true,
+            netRowTotal: true,
+          },
+        })
+      }
+      notify.error('يرجى إدخال صنف واحد على الأقل مع الوزن والسعر والصافي')
+      return null
+    }
+
+    if (Object.keys(errorsMap).length > 0) {
+      notify.error('يرجى إكمال الوزن والسعر والصافي والتأكد من عدم تجاوز المتبقي')
+      return null
+    }
 
     return activeIndices.map((idx) => computedRows[idx])
   }
@@ -504,7 +757,11 @@ export default function SalesReturnNetForm() {
     if (!savedRow?.id) return
     try {
       const res = await salesReturnsApi.netPrint(savedRow.id)
-      if (res.data?.success) { setPrintingPayload(res.data.data); setPrintOpen(true); return }
+      if (res.data?.success) {
+        setPrintingPayload(res.data.data)
+        setPrintOpen(true)
+        return
+      }
     } catch {}
     setPrintingPayload({ invoice: savedRow, printed_by: session?.name || '' })
     setPrintOpen(true)
@@ -515,14 +772,32 @@ export default function SalesReturnNetForm() {
       centered: true,
       closable: true,
       maskClosable: false,
-      icon: <PrinterOutlined style={{ color: '#b8860b' }} />,
-      title: 'تم حفظ المرتجع بنجاح',
-      content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة المستند؟`,
+      icon: <PrinterOutlined style={{ color: '#b91c1c' }} />,
+      title: 'تم حفظ مرتجع الصافي بنجاح',
+      content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة المرتجع؟`,
       footer: (
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-          <Button danger type="primary" onClick={() => confirmInstance.destroy()}>إغلاق</Button>
-          <Button onClick={() => { confirmInstance.destroy(); navigate('/sales-return-net') }}>القائمة</Button>
-          <Button type="primary" style={{ background: '#b8860b', borderColor: '#b8860b' }} onClick={() => { confirmInstance.destroy(); triggerPrint(savedRow) }}>طباعة</Button>
+          <Button danger type="primary" onClick={() => confirmInstance.destroy()}>
+            إغلاق
+          </Button>
+          <Button
+            onClick={() => {
+              confirmInstance.destroy()
+              navigate('/sales-return-net')
+            }}
+          >
+            القائمة
+          </Button>
+          <Button
+            type="primary"
+            style={{ background: '#b91c1c', borderColor: '#b91c1c' }}
+            onClick={() => {
+              confirmInstance.destroy()
+              triggerPrint(savedRow)
+            }}
+          >
+            طباعة
+          </Button>
         </div>
       ),
     })
@@ -530,7 +805,13 @@ export default function SalesReturnNetForm() {
 
   const handleSubmit = async () => {
     let values
-    try { values = await form.validateFields() } catch { notify.error('يرجى تعبئة الحقول الإجبارية في المرتجع'); return }
+    try {
+      values = await form.validateFields()
+    } catch {
+      notify.error('يرجى تعبئة الحقول الإجبارية في المرتجع')
+      return
+    }
+
     const activeRows = validateRowsBeforeSubmit()
     if (!activeRows) return
 
@@ -543,11 +824,12 @@ export default function SalesReturnNetForm() {
         ...values,
         branch_id: values.branch_id || session?.branch_id,
         store_id: values.store_id ?? null,
-        safe_id: isCashPayment ? (values.safe_id ?? null) : (values.safe_id ?? null),
+        safe_id: values.safe_id ?? null,
         bank_id: isBankPayment ? (values.bank_id ?? null) : null,
         cost_center_id: values.cost_center_id ?? null,
         doc_date: values.doc_date ? values.doc_date.format('YYYY-MM-DD HH:mm') : dayjs().format('YYYY-MM-DD HH:mm'),
-        gold_type: 'pure',
+        gold_type: GOLD_TYPE,
+        source_invoice_id: isFromInvoice ? (sourceInvoice?.id ?? Number(sourceInvoiceId)) : undefined,
         price_before_tax: summary.beforeTax,
         tax_amount: summary.totalVat,
         discount_amount: summary.totalDiscountValue,
@@ -564,7 +846,8 @@ export default function SalesReturnNetForm() {
           store_id: r.store_id ?? values.store_id ?? null,
           item_id: r.item_id ?? null,
           karat_id: r.karat_id ?? null,
-          gold_type: 'pure',
+          gold_type: GOLD_TYPE,
+          source_detail_id: r.source_detail_id ?? null,
           quantity: toIntQty(r.quantity),
           weight: r3(r.original_weight),
           original_weight: r3(r.original_weight),
@@ -582,72 +865,163 @@ export default function SalesReturnNetForm() {
         })),
       }
 
-      const res = isEdit ? await salesReturnsApi.netUpdate(id, payload) : await salesReturnsApi.netStore(payload)
+      const res = isEdit
+        ? await salesReturnsApi.netUpdate(id, payload)
+        : await salesReturnsApi.netStore(payload)
 
       if (res.data?.success) {
         const savedRow = res.data.data
         notify.success(res.data.message || 'تم الحفظ')
-        resetFormAndTable({ storeId: values.store_id, safeId: values.safe_id, bankId: values.bank_id, costCenterId: values.cost_center_id })
+        navigate('/sales-return-net', { replace: true })
+        if (!isFromInvoice) {
+          resetFormAndTable({
+            storeId: values.store_id,
+            safeId: values.safe_id,
+            bankId: values.bank_id,
+            costCenterId: values.cost_center_id,
+          })
+        }
         showSavedConfirm(savedRow)
-      } else notify.error(res.data?.message || 'فشل الحفظ')
-    } catch (e) { notify.error(e.response?.data?.message || 'فشل الحفظ') } finally { setSaving(false) }
+      } else {
+        notify.error(res.data?.message || 'فشل الحفظ')
+      }
+    } catch (e) {
+      notify.error(e.response?.data?.message || 'فشل الحفظ')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const errStyle = (key, field, base = {}) => (rowErrors[key]?.[field] ? { ...base, borderColor: '#ff4d4f', boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)' } : base)
+  const errStyle = (key, field, base = {}) => (
+    rowErrors[key]?.[field]
+      ? { ...base, borderColor: '#ff4d4f', boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)' }
+      : base
+  )
 
   const columns = [
     {
       title: 'اسم الصنف', dataIndex: 'item_id', width: 160,
       render: (val, r) => (
-        <Select size="small" allowClear showSearch optionFilterProp="label" placeholder="اختر الصنف..." value={val} status={rowErrors[r.key]?.item_id ? 'error' : undefined} options={pureItems.map((i) => ({ value: i.id, label: `${i.name}` }))} onChange={(v) => handleItemSelect(r.key, v)} style={{ width: '100%' }} />
+        <Select
+          size="small" allowClear showSearch optionFilterProp="label"
+          placeholder="اختر الصنف..." value={val}
+          disabled={isFromInvoice && Boolean(r.source_detail_id)}
+          status={rowErrors[r.key]?.item_id ? 'error' : undefined}
+          options={pureItems.map((i) => ({
+            value: i.id, label: `${i.name}`,
+          }))}
+          onChange={(v) => handleItemSelect(r.key, v)}
+          style={{ width: '100%' }}
+        />
       ),
     },
     {
       title: 'الوزن', dataIndex: 'original_weight', width: 110,
       render: (val, r) => (
-        <InputNumber size="small" min={0.001} step={0.001} placeholder="—" value={val} status={rowErrors[r.key]?.original_weight ? 'error' : undefined} {...freeNumProps} onChange={(v) => updateRow(r.key, { original_weight: v !== null && v !== undefined && v !== '' ? n(v) : null })} style={errStyle(r.key, 'original_weight', { width: '100%' })} />
+        <Tooltip title={isFromInvoice && r.remaining_weight != null ? `المتبقي: ${fmtW(r.remaining_weight)} جم` : undefined}>
+          <InputNumber
+            size="small" min={0.001}
+            max={isFromInvoice && r.remaining_weight != null ? r3(r.remaining_weight) : undefined}
+            step={0.001} placeholder="—" value={val}
+            status={rowErrors[r.key]?.original_weight ? 'error' : undefined}
+            {...freeNumProps}
+            onChange={(v) => updateRow(r.key, { original_weight: v !== null && v !== undefined && v !== '' ? n(v) : null })}
+            style={errStyle(r.key, 'original_weight', { width: '100%' })}
+          />
+        </Tooltip>
       ),
     },
     {
       title: 'العيار', dataIndex: 'karat_id', width: 70,
       render: (val, r) => (
-        <Select size="small" allowClear placeholder="—" value={val} disabled={r.karat_locked || r.gold_type === 'pure'} options={karats.map((k) => ({ value: k.id, label: k.name }))} onChange={(v) => updateRow(r.key, { karat_id: v })} style={{ width: '100%', textAlign: 'center' }} />
+        <Select
+          size="small" allowClear placeholder="—" value={val}
+          disabled={r.karat_locked || r.gold_type === 'pure' || isFromInvoice}
+          options={karats.map((k) => ({ value: k.id, label: k.name }))}
+          onChange={(v) => updateRow(r.key, { karat_id: v })}
+          style={{ width: '100%', textAlign: 'center' }}
+        />
       ),
     },
     {
       title: 'العدد', dataIndex: 'quantity', width: 60,
       render: (val, r) => (
-        <InputNumber size="small" min={1} step={1} value={val} status={rowErrors[r.key]?.quantity ? 'error' : undefined} formatter={(v) => (v === null || v === undefined || v === '' ? '' : String(toIntQty(v)))} parser={(v) => (v ?? '').toString().replace(/[^\d]/g, '')} onChange={(v) => updateRow(r.key, { quantity: toIntQty(v) })} style={{ width: '100%' }} />
+        <InputNumber
+          size="small" min={1}
+          max={isFromInvoice && r.remaining_qty != null ? r.remaining_qty : undefined}
+          step={1} value={val}
+          disabled={isFromInvoice}
+          status={rowErrors[r.key]?.quantity ? 'error' : undefined}
+          formatter={(v) => (v === null || v === undefined || v === '' ? '' : String(toIntQty(v)))}
+          parser={(v) => (v ?? '').toString().replace(/[^\d]/g, '')}
+          onChange={(v) => updateRow(r.key, { quantity: toIntQty(v) })}
+          style={{ width: '100%' }}
+        />
       ),
     },
     {
       title: 'سعر الجرام', dataIndex: 'gram_price', width: 120,
       render: (val, r) => (
-        <InputNumber size="small" min={0.01} step={0.01} placeholder="—" value={val} status={rowErrors[r.key]?.gram_price ? 'error' : undefined} {...freeNumProps} onChange={(v) => updateRow(r.key, { gram_price: v !== null && v !== undefined && v !== '' ? n(v) : null })} style={errStyle(r.key, 'gram_price', { width: '100%' })} />
+        <InputNumber
+          size="small" min={0.01} step={0.01} placeholder="—" value={val}
+          disabled={isFromInvoice}
+          status={rowErrors[r.key]?.gram_price ? 'error' : undefined}
+          {...freeNumProps}
+          onChange={(v) => updateRow(r.key, { gram_price: v !== null && v !== undefined && v !== '' ? n(v) : null })}
+          style={errStyle(r.key, 'gram_price', { width: '100%' })}
+        />
       ),
     },
     ...(showPureGoldTaxCols ? [
-      { title: 'ضريبة%', dataIndex: 'tax_percent', width: 60, render: (val) => (<InputNumber size="small" min={0} max={100} step={0.1} value={val} {...freeNumProps} disabled style={{ width: '100%' }} />) },
-      { title: 'القيمة المضافة', dataIndex: 'taxAmount', width: 105, align: 'center', render: (v) => <span style={{ fontWeight: 600 }}>{cleanNumDisplay(n(v))}</span> },
+      {
+        title: 'ضريبة%', dataIndex: 'tax_percent', width: 60,
+        render: (val) => (
+          <InputNumber
+            size="small" min={0} max={100} step={0.1}
+            value={val} {...freeNumProps} disabled style={{ width: '100%' }}
+          />
+        ),
+      },
+      {
+        title: 'القيمة المضافة', dataIndex: 'taxAmount', width: 105, align: 'center',
+        render: (v) => <span style={{ fontWeight: 600 }}>{cleanNumDisplay(n(v))}</span>,
+      },
     ] : []),
     {
       title: 'الصافي', dataIndex: 'netRowTotal', width: 170,
       render: (val, r) => (
-        <InputNumber size="small" min={0.01} step={0.01} value={val} status={rowErrors[r.key]?.netRowTotal ? 'error' : undefined} {...freeNumProps} onChange={(v) => handleNetChange(r.key, v)} style={errStyle(r.key, 'netRowTotal', { width: '100%', fontWeight: 900, fontSize: 16, height: 34, color: '#b8860b', background: '#fffbe6' })} />
+        <InputNumber
+          size="small" min={0.01} step={0.01} value={val}
+          disabled={isFromInvoice}
+          status={rowErrors[r.key]?.netRowTotal ? 'error' : undefined}
+          {...freeNumProps}
+          onChange={(v) => handleNetChange(r.key, v)}
+          style={errStyle(r.key, 'netRowTotal', {
+            width: '100%', fontWeight: 900, fontSize: 16, height: 34, color: '#991b1b', background: '#fef2f2',
+          })}
+        />
       ),
     },
     {
       title: '', key: 'del', width: 45,
       render: (_, r) => (
-        <Button type="text" danger size="small" icon={<DeleteOutlined />} disabled={rows.length === 1} onClick={() => { clearRowFieldError(r.key, 'item_id'); setRows((prev) => prev.filter((x) => x.key !== r.key)) }} />
+        <Button
+          type="text" danger size="small" icon={<DeleteOutlined />}
+          disabled={rows.length === 1 || isFromInvoice}
+          onClick={() => {
+            clearRowFieldError(r.key, 'item_id')
+            setRows((prev) => prev.filter((x) => x.key !== r.key))
+          }}
+        />
       ),
     },
   ]
 
-  const fmtMoney = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const fmtMoney = (v) =>
+    Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
   const summaryCards = [
-    { label: 'إجمالي المبيعات', value: fmtMoney(summary.grossSales) },
+    { label: 'إجمالي المرتجع', value: fmtMoney(summary.grossSales) },
     { label: 'قبل الضريبة', value: fmtMoney(summary.beforeTax) },
     { label: 'القيمة المضافة', value: fmtMoney(summary.totalVat) },
     { label: 'الصافي', value: fmtMoney(summary.netTotal), highlight: true, large: true },
@@ -660,55 +1034,232 @@ export default function SalesReturnNetForm() {
       <Card
         style={{ height: '70vh' }}
         size="small"
-        title={<span><RollbackOutlined style={{ color: '#b8860b', marginLeft: 8 }} />{isEdit ? 'تعديل مرتجع ذهب صافي' : 'مرتجع ذهب صافي'}</span>}
-        extra={<Space><Button size="small" icon={<ArrowRightOutlined />} onClick={() => navigate('/sales-return-net')}>رجوع</Button></Space>}
+        title={
+          <span>
+            <RollbackOutlined style={{ color: '#b91c1c', marginLeft: 8 }} />
+            {isEdit
+              ? 'تعديل مرتجع مبيعات ذهب صافي'
+              : (isFromInvoice ? `مرتجع صافي — فاتورة ${sourceInvoice?.doc_no || sourceInvoiceId || ''}` : 'مرتجع مبيعات ذهب صافي')}
+          </span>
+        }
+        extra={
+          <Space>
+            <Button size="small" icon={<ArrowRightOutlined />} onClick={() => navigate('/sales-return-net')}>
+              رجوع
+            </Button>
+          </Space>
+        }
       >
-        <Form form={form} layout="horizontal" dir="rtl" labelAlign="right" colon={false} disabled={loading} className="premium-invoice-form">
+        {allFullyReturned && (
+          <Alert
+            type="success"
+            showIcon
+            icon={<CheckCircleOutlined />}
+            message="تم الارجاع الكامل لهذه الفاتورة"
+            description="تم ارجاع كامل الوزن والكمية لهذه الفاتورة. لا يمكن إنشاء مرتجع جديد لها."
+            style={{ marginBottom: 12 }}
+          />
+        )}
+
+        <Form
+          form={form}
+          layout="horizontal"
+          dir="rtl"
+          labelAlign="right"
+          colon={false}
+          disabled={loading || sourceLoading || allFullyReturned}
+          className="premium-invoice-form"
+        >
           <Row gutter={[12, 12]}>
             <Col xs={24} lg={8}>
               <Card size="small" className="premium-card" style={{ height: '100%' }}>
                 <Form.Item label="العميل" required>
                   <Space.Compact style={{ width: '100%' }}>
-                    <Form.Item name="contact_id" noStyle rules={[{ required: true, message: 'مطلوب' }]}>
-                      <Select size="small" allowClear showSearch optionFilterProp="label" placeholder="اختر العميل" style={{ width: '100%' }} options={contacts.map((c) => ({ value: c.id, label: c.name }))} />
+                    <Form.Item
+                      name="contact_id"
+                      noStyle
+                      rules={[{ required: true, message: 'مطلوب' }]}
+                    >
+                      <Select
+                        size="small" allowClear showSearch optionFilterProp="label"
+                        placeholder="اختر العميل"
+                        disabled={isFromInvoice}
+                        style={{ width: '100%' }}
+                        options={contacts.map((c) => ({ value: c.id, label: c.name }))}
+                      />
                     </Form.Item>
-                    <Tooltip title="إضافة عميل"><Button size="small" icon={<UserAddOutlined />} onClick={() => setCustomerModalOpen(true)} /></Tooltip>
+                    {!isFromInvoice && (
+                      <Tooltip title="إضافة عميل">
+                        <Button size="small" icon={<UserAddOutlined />} onClick={() => setCustomerModalOpen(true)} />
+                      </Tooltip>
+                    )}
                   </Space.Compact>
                 </Form.Item>
-                <Form.Item name="store_id" label="خزينة الذهب" rules={[{ required: true, message: 'مطلوب' }]}>
-                  <Select size="small" allowClear placeholder="اختر الخزينة" options={stores.map((s) => ({ value: s.id, label: s.name }))} />
+
+                <Form.Item
+                  name="store_id"
+                  label="خزينة الذهب"
+                  rules={[{ required: true, message: 'مطلوب' }]}
+                >
+                  <Select
+                    size="small" allowClear placeholder="اختر الخزينة"
+                    disabled={isFromInvoice}
+                    options={stores.map((s) => ({ value: s.id, label: s.name }))}
+                  />
                 </Form.Item>
-                <Form.Item name="safe_id" label="صندوق نقدية" rules={[{ required: isCashPayment, message: 'مطلوب' }]} style={{ marginBottom: 0 }}>
-                  <Select size="small" allowClear disabled={isBankPayment} placeholder="اختر الصندوق" options={safes.map((s) => ({ value: s.id, label: s.name }))} />
+
+                <Form.Item
+                  name="safe_id"
+                  label="صندوق نقدية"
+                  rules={[{ required: isCashPayment, message: 'مطلوب' }]}
+                  style={{ marginBottom: 0 }}
+                >
+                  <Select
+                    size="small" allowClear disabled={isBankPayment}
+                    placeholder="اختر الصندوق"
+                    options={safes.map((s) => ({ value: s.id, label: s.name }))}
+                  />
                 </Form.Item>
               </Card>
             </Col>
+
             <Col xs={24} lg={16}>
               <Card size="small" className="premium-card" style={{ height: '100%' }}>
                 <Row gutter={[10, 8]}>
-                  <Col xs={24} sm={12}><Form.Item name="doc_date" label="التاريخ" rules={[{ required: true, message: 'مطلوب' }]}><DatePicker size="small" showTime={{ format: 'HH:mm' }} format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} /></Form.Item></Col>
-                  <Col xs={24} sm={12}><Form.Item name="reference_no" label="رقم المرجع"><Input size="small" placeholder="رقم المرجع" /></Form.Item></Col>
-                  <Col xs={24} sm={12}><Form.Item name="payment_method" label="طريقة الدفع"><Select size="small" options={[{ value: 'cash', label: 'نقدي' }, { value: 'credit', label: 'آجل' }, { value: 'bank', label: 'تحويل / بنك' }]} /></Form.Item></Col>
-                  <Col xs={24} sm={12}>{isBankPayment ? <Form.Item name="bank_id" label="البنك" rules={[{ required: true, message: 'اختر البنك' }]}><Select size="small" allowClear placeholder="اختر البنك" options={banks.map((b) => ({ value: b.id, label: b.name }))} /></Form.Item> : <Form.Item label="البنك"><Input size="small" disabled placeholder="—" /></Form.Item>}</Col>
-                  <Col xs={24} sm={12}><Form.Item name="notes" label="ملاحظات" style={{ marginBottom: 0 }}><Input.TextArea rows={1} placeholder="ملاحظات..." /></Form.Item></Col>
-                  <Col xs={24} sm={12}><Form.Item name="cost_center_id" label="مركز التكلفة" style={{ marginBottom: 0 }}><Select size="small" allowClear showSearch optionFilterProp="label" placeholder="اختر مركز التكلفة" options={costCenters.map((cc) => ({ value: cc.id, label: cc.code ? `${cc.code} - ${cc.name}` : cc.name }))} /></Form.Item></Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      name="doc_date" label="التاريخ"
+                      rules={[{ required: true, message: 'مطلوب' }]}
+                    >
+                      <DatePicker
+                        size="small" showTime={{ format: 'HH:mm' }}
+                        format="YYYY-MM-DD HH:mm" style={{ width: '100%' }}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item name="reference_no" label="رقم المرجع">
+                      <Input size="small" placeholder="رقم المرجع" />
+                    </Form.Item>
+                  </Col>
+
+                  <Col xs={24} sm={12}>
+                    <Form.Item name="payment_method" label="طريقة الدفع">
+                      <Select
+                        size="small"
+                        options={[
+                          { value: 'cash', label: 'نقدي' },
+                          { value: 'credit', label: 'آجل' },
+                          { value: 'bank', label: 'تحويل / بنك' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    {isBankPayment ? (
+                      <Form.Item
+                        name="bank_id" label="البنك"
+                        rules={[{ required: true, message: 'اختر البنك' }]}
+                      >
+                        <Select
+                          size="small" allowClear placeholder="اختر البنك"
+                          options={banks.map((b) => ({ value: b.id, label: b.name }))}
+                        />
+                      </Form.Item>
+                    ) : (
+                      <Form.Item label="البنك">
+                        <Input size="small" disabled placeholder="—" />
+                      </Form.Item>
+                    )}
+                  </Col>
+
+                  <Col xs={24} sm={12}>
+                    <Form.Item name="notes" label="ملاحظات" style={{ marginBottom: 0 }}>
+                      <Input.TextArea rows={1} placeholder="ملاحظات..." />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item name="cost_center_id" label="مركز التكلفة" style={{ marginBottom: 0 }}>
+                      <Select
+                        size="small" allowClear showSearch optionFilterProp="label"
+                        placeholder="اختر مركز التكلفة"
+                        options={costCenters.map((cc) => ({
+                          value: cc.id,
+                          label: cc.code ? `${cc.code} - ${cc.name}` : cc.name,
+                        }))}
+                      />
+                    </Form.Item>
+                  </Col>
                 </Row>
               </Card>
             </Col>
           </Row>
-          <Table bordered size="small" pagination={false} className="gold-items-table" scroll={{ x: showPureGoldTaxCols ? 1180 : 910, y: 260 }} dataSource={computedRows} columns={columns} onRow={(r) => ({ style: rowErrors[r.key] ? { backgroundColor: '#fff2f0', outline: '1.5px solid #ff4d4f' } : undefined })} style={{ marginTop: 12 }} />
+
+          <Table
+            bordered
+            size="small"
+            pagination={false}
+            className="gold-items-table"
+            scroll={{ x: showPureGoldTaxCols ? 1180 : 910, y: 260 }}
+            dataSource={computedRows}
+            columns={columns}
+            onRow={(r) => ({
+              style: rowErrors[r.key]
+                ? { backgroundColor: '#fff2f0', outline: '1.5px solid #ff4d4f' }
+                : undefined,
+            })}
+            style={{ marginTop: 12 }}
+          />
         </Form>
       </Card>
+
       <div className="invoice-bottom-dock" dir="rtl">
         <div className="invoice-dock-action">
-          <Button type="primary" size="large" icon={<SaveOutlined />} loading={saving} onClick={handleSubmit} className="invoice-dock-save-btn">حفظ المرتجع</Button>
+          <Button
+            type="primary"
+            size="large"
+            icon={<SaveOutlined />}
+            loading={saving}
+            disabled={allFullyReturned}
+            onClick={handleSubmit}
+            className="invoice-dock-save-btn"
+          >
+            حفظ المرتجع
+          </Button>
         </div>
+
         <div className="invoice-dock-totals">
-          {summaryCards.map((item) => (<div key={item.label} className={`dock-total-pill ${item.highlight ? 'is-highlight' : ''} ${item.large ? 'is-large' : ''}`}><span className="dock-total-label">{item.label}</span><span className="dock-total-value">{item.value}</span></div>))}
-          <div className="dock-total-net"><span>الإجمالي النهائي</span><span className="dock-total-net-amount">{fmtMoney(summary.netTotal)}<RiyalIcon width={13} height={13} /></span></div>
+          {summaryCards.map((item) => (
+            <div
+              key={item.label}
+              className={`dock-total-pill ${item.highlight ? 'is-highlight' : ''} ${item.large ? 'is-large' : ''}`}
+            >
+              <span className="dock-total-label">{item.label}</span>
+              <span className="dock-total-value">{item.value}</span>
+            </div>
+          ))}
+          <div className="dock-total-net">
+            <span>الإجمالي النهائي</span>
+            <span className="dock-total-net-amount">
+              {summary.netTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              <RiyalIcon width={13} height={13} />
+            </span>
+          </div>
         </div>
       </div>
-      <ContactFormModal open={customerModalOpen} onClose={() => setCustomerModalOpen(false)} contact={null} type="customer" onSaved={(newC) => { if (newC?.id) { setContacts((prev) => [newC, ...prev]); form.setFieldsValue({ contact_id: newC.id }) } }} />
+
+      <ContactFormModal
+        open={customerModalOpen}
+        onClose={() => setCustomerModalOpen(false)}
+        contact={null} type="customer"
+        onSaved={(newC) => {
+          if (newC?.id) {
+            setContacts((prev) => [newC, ...prev])
+            form.setFieldsValue({ contact_id: newC.id })
+          }
+        }}
+      />
+
       <SalesInvoicePrint open={printOpen} onClose={() => setPrintOpen(false)} payload={printingPayload} />
     </div>
   )

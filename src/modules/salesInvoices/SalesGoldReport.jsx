@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Card, Select, Col, Row, Button, DatePicker } from 'antd'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { Card, Select, Col, Row, Button, DatePicker ,Modal } from 'antd'
+import { PrinterOutlined } from '@ant-design/icons'
+
 import { ClearOutlined } from '@ant-design/icons'
 import { RiyalIcon } from 'riyal/react'
 import dayjs from 'dayjs'
@@ -13,6 +15,7 @@ import { buildSalesColumns, fmtMoney, fmtWeight } from './salesInvoicesConfig.js
 
 export default function SalesGoldReport() {
   const { session } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
   const today = dayjs()
 
@@ -23,6 +26,7 @@ export default function SalesGoldReport() {
   const [printingPayload, setPrintingPayload] = useState(null)
   const [contacts, setContacts] = useState([])
   const [stores, setStores] = useState([])
+
 
   const [filters, setFilters] = useState({
     branch_id: session?.branch_id,
@@ -43,6 +47,7 @@ export default function SalesGoldReport() {
       })
       .catch(() => {})
   }, [session?.branch_id])
+  
 
   const fetchData = useCallback(async () => {
     setLoading(true)

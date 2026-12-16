@@ -676,6 +676,7 @@ export default function SalesJewelryForm() {
     setPrintingPayload({ invoice: savedRow, printed_by: session?.name || '' })
     setPrintOpen(true)
   }
+  
 
   const showSavedConfirm = (savedRow) => {
     const confirmInstance = Modal.confirm({
@@ -697,7 +698,7 @@ export default function SalesJewelryForm() {
           <Button
             onClick={() => {
               confirmInstance.destroy()
-              navigate('/sales-jewelry')
+              navigate('/sales-jewelry', { replace: true })
             }}
           >
             القائمة
@@ -784,6 +785,17 @@ export default function SalesJewelryForm() {
       if (res.data?.success) {
         const savedRow = res.data.data
         notify.success(res.data.message || 'تم الحفظ')
+        if (isEdit) {
+          navigate('/sales-jewelry', {
+            replace: true,
+            state: {
+              savedConfirmRow: savedRow,
+              invoiceTitle: 'تم حفظ تعديل فاتورة مبيعات جواهر',
+              editPath: `/sales-jewelry/edit/${id}`,
+            },
+          })
+          return
+        }
         resetFormAndTable({
           storeId: values.store_id,
           safeId: values.safe_id,

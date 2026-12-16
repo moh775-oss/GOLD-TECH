@@ -265,44 +265,44 @@ export default function SalesGoldForm() {
   }
 
   const showSavedConfirm = (savedRow) => {
-    const confirmInstance = Modal.confirm({
-      centered: true,
-      closable: true,
-      maskClosable: false,
-      icon: <PrinterOutlined style={{ color: '#b8860b' }} />,
-      title: 'تم حفظ الفاتورة بنجاح',
-      content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة الفاتورة؟`,
-      footer: (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-          <Button
-            danger
-            type="primary"
-            onClick={() => confirmInstance.destroy()}
-          >
-            إغلاق
-          </Button>
-          <Button
-            onClick={() => {
-              confirmInstance.destroy()
-              navigate('/sales-gold')
-            }}
-          >
-            القائمة
-          </Button>
-          <Button
-            type="primary"
-            style={{ background: '#b8860b', borderColor: '#b8860b' }}
-            onClick={() => {
-              confirmInstance.destroy()
-              triggerPrint(savedRow)
-            }}
-          >
-            طباعة
-          </Button>
-        </div>
-      ),
-    })
-  }
+  const confirmInstance = Modal.confirm({
+    centered: true,
+    closable: true,
+    maskClosable: false,
+    icon: <PrinterOutlined style={{ color: '#b8860b' }} />,
+    title: 'تم حفظ فاتورة مبيعات ذهب',
+    content: `رقم المستند (${savedRow?.doc_no || '—'}). هل تريد طباعة الفاتورة؟`,
+    footer: (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+        <Button
+          danger
+          type="primary"
+          onClick={() => confirmInstance.destroy()}
+        >
+          إغلاق
+        </Button>
+        <Button
+          onClick={() => {
+            confirmInstance.destroy()
+            navigate('/sales-gold', { replace: true })
+          }}
+        >
+          القائمة
+        </Button>
+        <Button
+          type="primary"
+          style={{ background: '#b8860b', borderColor: '#b8860b' }}
+          onClick={() => {
+            confirmInstance.destroy()
+            triggerPrint(savedRow)
+          }}
+        >
+          طباعة
+        </Button>
+      </div>
+    ),
+  })
+}
 
   const handleSubmit = async () => {
     let values
@@ -359,16 +359,28 @@ export default function SalesGoldForm() {
       }
       const res = isEdit ? await salesInvoicesApi.goldUpdate(id, payload) : await salesInvoicesApi.goldStore(payload)
       if (res.data?.success) {
-        const savedRow = res.data.data
-        notify.success(res.data.message || 'تم الحفظ')
-        resetFormAndEntry({
-          storeId: values.store_id,
-          safeId: values.safe_id,
-          bankId: values.bank_id,
-          karatId: entry.karat_id,
-        })
-        showSavedConfirm(savedRow)
-      } else notify.error(res.data?.message || 'فشل الحفظ')
+  const savedRow = res.data.data
+  notify.success(res.data.message || 'تم الحفظ')
+  if (isEdit) {
+    
+    navigate('/sales-gold', {
+      replace: true,
+      state: {
+        savedConfirmRow: savedRow,
+        invoiceTitle: 'تم حفظ تعديل فاتورة مبيعات ذهب',
+        editPath: `/sales-gold/edit/${id}`,
+      },
+    })
+    return
+  }
+  resetFormAndEntry({
+    storeId: values.store_id,
+    safeId: values.safe_id,
+    bankId: values.bank_id,
+    karatId: entry.karat_id,
+  })
+  showSavedConfirm(savedRow)
+} else notify.error(res.data?.message || 'فشل الحفظ')
     } catch (e) { notify.error(e.response?.data?.message || 'فشل الحفظ') } finally { setSaving(false) }
   }
 
